@@ -1,0 +1,5 @@
+// Writes the star table into src/stars.js. node stars.mjs <folder with bsc5.dat (Yale Bright Star Catalogue)>
+// Each star: RA 16 bit, Dec 16 bit, magnitude 8 bit, B-V 8 bit. Only what can stand in the window and shine through a city sky.
+import fs from 'node:fs';const D=import.meta.dirname,S=fs.readFileSync(process.argv[2]+'/bsc5.dat','latin1').split('\n').flatMap(l=>{const n=(a,b)=>parseFloat(l.slice(a-1,b)),v=n(103,107),h=n(76,77);return isNaN(h)||isNaN(v)?[]:[[(h+n(78,79)/60+n(80,83)/3600)*15,(l[83]=='-'?-1:1)*(n(85,86)+n(87,88)/60+n(89,90)/3600),v,n(110,114)||0]]}).filter(s=>s[2]<=4.1&&s[1]<-3).sort((a,b)=>a[2]-b[2]);
+const b=Buffer.alloc(S.length*6);S.forEach(([r,d,v,c],i)=>{b.writeUInt16LE(Math.round(r/360*65535),i*6);b.writeUInt16LE(Math.round((d+90)/180*65535),i*6+2);b[i*6+4]=Math.round((v+2)*40);b[i*6+5]=Math.round((c+.5)*80)});
+let j=fs.readFileSync(D+'/../src/stars.js','utf8');j=j.replace(/export const STARS='[^']*';/,`export const STARS='${b.toString('base64')}';`);fs.writeFileSync(D+'/../src/stars.js',j);console.log(S.length,'stars',b.length,'bytes');

@@ -1,0 +1,118 @@
+# Desk
+
+A desk by a window in Singapore. A cat sleeps, a glass of kopi steams, and a computer works while nobody is there. The day goes by in half a minute, or at the real hour.
+
+The room is a path-traced 3D model. The page mixes its light live, adds sky, sea, city, tree, rain and dust, and shows the result as pixel art. There is no library, no request to another server, no cookie and no storage.
+
+## Use the page
+
+- The button at the lower right, or the key `O`, opens the controls. `H` hides every control.
+- The address keeps the choices, so a link shows the same picture. Example: `#t=18.8&w=rain&p=apollo`, or `#clock=singapore`.
+- Add `?embed` to the address for the scene without any control: `<iframe src="desk/?embed" title="A desk by a window"></iframe>`. Options work there too: `desk/?embed#w=rain`.
+- Many things in the picture react to a click or a tap: the sun and the moon, the cat, the glass, the lamp, the curtains, the barometer, the monitor, the ships.
+- A system that asks for less motion gets a picture that stands still.
+
+| Address | Meaning |
+| --- | --- |
+| `t` | hour, 0 to 24; the hour stays |
+| `clock` | `cycle`, `hold`, `singapore` or `local` |
+| `speed` | speed of the fast day, 0.25 to 4 |
+| `w` | `fair`, `shower`, `after`, `rain`, `storm`, `haze`, or a number from 0 (haze) to 4 (storm) |
+| `wind` | 0 to 1 |
+| `o` | the occasion: `none`, `national`, `labour` or `newyear`; without it the date decides |
+| `c` | left and right curtain, 0 to 1: `c=0.5,0` |
+| `lamp` | `0` is off |
+| `metal` | `silver` gives a silver desk lamp; it is bronze otherwise |
+| `p`, `d` | palette and dither |
+| `px` | `0` shows the picture without the pixel step |
+| `m` | the monitor: `expired`, `refused`, `down`, `busy` or `boost` |
+
+## Build
+
+```bash
+npm install
+npm run build
+```
+
+`dist/` is the finished page. All its addresses are relative, so it works from any path of any web server. It does not start from `file://`, because browsers do not load modules from there.
+
+## Use the piece in another page
+
+```js
+import { mount } from './desk.js';
+
+const piece = mount(document.querySelector('#place'), {
+  options: { weather: 'rain', lamp: false },
+  on: (event) => console.log(event),
+});
+await piece.ready;
+piece.set({ clock: 'singapore' });
+piece.show('busy');
+piece.destroy();
+```
+
+The piece fills the element and follows its size. Take the files that `files.json` names. Without `files` the module looks for its pictures beside itself; a bundler that moves files gives their addresses in `files`.
+
+[piece.d.ts](piece.d.ts) is the contract: what each piece exports, does and never does. `about.options` lists the options of this one. The page must say in words what the monitor only shows, because the piece is a picture and screen readers do not see it.
+
+| Option | Value |
+| --- | --- |
+| `palette` | 2 to 52 colours, `['#1a1c2c', '#f4f4f4']` |
+| `safe` | the part of the place that words leave free: `[left, top, right, bottom]`, 0 to 1. Monitor, glass, cat, newspaper and lamp go there |
+| `texts` | words on the monitor, 15 capital letters, digits or spaces at most: `expired`, `refused`, `down`, `welcome`, `playedRefused`, `playedDown` |
+| `room` | size and light of a wider bake; `dist/room.js` has it |
+
+## How it works
+
+```mermaid
+flowchart LR
+  M[Room model<br>bake/room.h] --> P[Path tracer<br>bake/trace.metal]
+  P --> G[geo.webp<br>colour, normal, depth]
+  P --> L[light.webp<br>one layer per light]
+  G --> R[Room, live]
+  L --> R
+  S[Sky, city, tree, rain] --> R
+  R --> B[Bloom, light shafts] --> X[Dither and palette]
+```
+
+_The room is traced once for each light; the browser mixes the layers and draws everything that moves._
+
+1. **Bake.** The path tracer lights the room once for each light: parts of the sky, places of the sun, the lamp, the monitor. Each layer has soft shadows and several bounces.
+2. **Light.** The browser multiplies each layer by the live colour of its light. Direct sun, lamp light and the rim on the fur of the cat are worked out live. A change of the hour, the weather or the lamp needs no new bake.
+3. **Outside.** Clouds, sea, city, tree and rain are drawn each time. The stars are the real ones over Singapore, looking south, for the date of the visitor. Without `time`, each visit opens at one of eight good moments of the day.
+4. **Things that move.** Tail, lamp, curtains, leaves and kopi are small simulations with springs, cloth and a water surface.
+5. **Pixels.** The last step puts an ordered dither only where there is a gradient, and takes each colour from a small palette.
+
+## Fireworks
+
+On some days there are fireworks over the bay after dark. The day is the day in Singapore, worked out from the clock of the visitor.
+
+| Day | Occasion |
+| --- | --- |
+| 9 August | National Day, red and white first |
+| 1 May | Labour Day, jade, amber and sea blue |
+| 31 December and 1 January | New Year, gold and mixed. The monitor counts the last ten seconds, and a longer show starts at midnight |
+
+`DAYS` in `src/fire.js` is the list. A new day is one row there, with colours in `SETS`. Rain and haze make the show weaker, and a storm stops it. On other days nothing of it is drawn.
+
+## Sound
+
+Sounds are made in the browser from noise and simple tones. They are off until somebody turns them on.
+
+## Bake again
+
+This needs a Mac with Metal, the Xcode command line tools and `cwebp`.
+
+```bash
+bash bake/bake.sh 4096          # the usual picture
+WIDE=1 bash bake/bake.sh 4096   # the wide room of the page
+npm run build
+```
+
+`bake/cat.mjs` draws the last points of the cat (eyelids, nose, mouth, toes) and shows the cat alone in a few seconds: `node bake/cat.mjs`. The shader has the same places for the open eyes.
+
+`tree.bin` is packed from tree models that are not in this repository. The bake leaves the file as it is when the models are not given. The rain trees and palms in front of the houses are grown in `src/grove.js`. `bake/plants.h` has the plants in the room.
+
+## Licence
+
+The MIT licence in [LICENSE](LICENSE) covers only our own code and pictures. The star catalogue and some palettes come from other people, and most of them state no licence. [CREDITS.md](CREDITS.md) lists each one, and how to take it out.

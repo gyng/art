@@ -1,0 +1,14 @@
+{
+ "name": "desk-scene",
+ "version": "1.0.0",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "build": "node build.mjs",
+  "bake": "bash bake/bake.sh 4096"
+ },
+ "devDependencies": {
+  "@playwright/test": "1.61.1",
+  "rolldown": "1.1.8"
+ }
+}
