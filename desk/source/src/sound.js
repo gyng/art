@@ -16,6 +16,13 @@ export const lamp=(ac,out,t,on)=>{puff(ac,out,t,'bandpass',on?2600:2000,1500,3,.
 export const paper=(ac,out,t)=>{for(let i=0;i<5;i++)puff(ac,out,t+i*.055+Math.random()*.03,'bandpass',1500+900*Math.random(),3200+1500*Math.random(),.8,.030+.030*Math.random(),.012,.09+.08*Math.random());return .5};
 // a curtain that a hand moves, v from 0 to 1
 export const cloth=(ac,out,t,v)=>puff(ac,out,t,'bandpass',620+500*v,430,.6,.018+.05*v,.07,.26);
+// a drawer: wood on wood, with the small jerks of it; the soft knock when it meets the desk; and what rolls about inside
+export const slide=(ac,out,t,v)=>{puff(ac,out,t,'bandpass',v>.9?260:340,v>.9?420:210,1.1,.11*v,.09,.42);for(let i=0;i<5;i++)puff(ac,out,t+.04+i*.055+.02*Math.random(),'bandpass',700+500*Math.random(),480,3,.018*v,.004,.05);return .5};
+export const knock=(ac,out,t,v)=>{puff(ac,out,t,'lowpass',240,90,.9,.12+.14*v,.002,.10);puff(ac,out,t,'bandpass',820,520,2.5,.05*v,.001,.035);return .15};
+// one small thing meets wood or tin; and something round that runs over the floor of the drawer
+export const tick=(ac,out,t,v)=>{puff(ac,out,t,'bandpass',1500+1500*Math.random(),1100,4,.05*v,.001,.03);puff(ac,out,t,'bandpass',620,420,2,.03*v,.001,.03);return .1};
+export const roll=(ac,out,t,v)=>{for(let i=0;i<6;i++)puff(ac,out,t+i*.045+.012*Math.random(),'bandpass',420+260*Math.random(),320,2.2,.016*v*(1-i*.13),.012,.05);return .4};
+export const rattle=(ac,out,t,v)=>{for(let i=0;i<4;i++)puff(ac,out,t+i*(.028+.03*Math.random()),'bandpass',1700+2100*Math.random(),1300,5,.035*v*(1-i*.2),.001,.022);return .2};
 // a spoon in coffee: a soft round swish
 export const stir=(ac,out,t)=>puff(ac,out,t,'bandpass',420,760,1.6,.045,.10,.42);
 export const key=(ac,out,t)=>puff(ac,out,t,'bandpass',1900+700*Math.random(),1300,2.2,.05,.001,.030);

@@ -10,7 +10,10 @@ The room is a path-traced 3D model. The page mixes its light live, adds sky, sea
 - The address keeps the choices, so a link shows the same picture. Example: `#t=18.8&w=rain&p=apollo`, or `#clock=singapore`.
 - Add `?embed` to the address for the scene without any control: `<iframe src="desk/?embed" title="A desk by a window"></iframe>`. Options work there too: `desk/?embed#w=rain`.
 - Many things in the picture react to a click or a tap: the sun and the moon, the cat, the glass, the lamp, the curtains, the barometer, the monitor, the ships.
+- The view turns with the mouse, wherever it is on the page: far left shows the orchid, far right the lamp and the curtain. A finger and a page with reduced motion do not turn it.
+- The three drawers of the desk open and shut with a click. The left one is for writing things, the middle one for paper, the right one for odds and ends. Each new opening shows another arrangement (`src/drawers.js`). The things are a small relief seen from above (`src/things.js`), so they all have the view and the scale of the room. What is loose slides or rolls when a drawer moves, and stays where it stops (`src/loose.js`). Some of them answer to a click.
 - A system that asks for less motion gets a picture that stands still.
+- A machine that is too slow or too busy gets a picture that stands still. The scene tries again after 5, 15 and 45 seconds, then each minute, and at once after a click.
 
 | Address | Meaning |
 | --- | --- |
@@ -60,7 +63,11 @@ The piece fills the element and follows its size. Take the files that `files.jso
 | `palette` | 2 to 52 colours, `['#1a1c2c', '#f4f4f4']` |
 | `safe` | the part of the place that words leave free: `[left, top, right, bottom]`, 0 to 1. Monitor, glass, cat, newspaper and lamp go there |
 | `texts` | words on the monitor, 15 capital letters, digits or spaces at most: `expired`, `refused`, `down`, `welcome`, `playedRefused`, `playedDown` |
+| `opening` | 0 to 7: one of eight chosen moments at the start. Give `still-<n>.webp` as `still.webp`, so that the still and the first picture agree |
+| `still` | `true`: only the still, with the words of the monitor. The scene asks for no WebGL, fetches only the still, and never starts by itself. For example for a person who asks for less motion |
 | `room` | size and light of a wider bake; `dist/room.js` has it |
+
+Without a graphics card the still stands in at once, because the browser would hold the page for seconds. The scene asks for a context with `failIfMajorPerformanceCaveat`, and the browser refuses before it makes one; the name of the card is never read. The monitor on the still shows the same words as the scene. The page of the scene alone offers `Play anyway`. A test that needs the live scene there gives `test: {lite: false}` to `mount`.
 
 ## How it works
 
@@ -104,10 +111,14 @@ Sounds are made in the browser from noise and simple tones. They are off until s
 This needs a Mac with Metal, the Xcode command line tools and `cwebp`.
 
 ```bash
-bash bake/bake.sh 4096          # the usual picture
+bash bake/bake.sh 4096          # the usual picture, and the second layer behind it
 WIDE=1 bash bake/bake.sh 4096   # the wide room of the page
 npm run build
 ```
+
+The view turns with the pointer, as a camera does. Then it shows points that a near thing covers at rest. `BEHIND=1` bakes them: each ray goes on through the nearest thing. `bake/pack2.mjs` keeps only a narrow band of them, in `geo2.webp` and `light2.webp`. Without these two files the scene works, but a turned view fills the gap with what stands beside it.
+
+`node ../tools/still.mjs` makes the still pictures again: `still.webp`, and `still-0.webp` to `still-7.webp` for the eight moments of the option `opening`.
 
 `bake/cat.mjs` draws the last points of the cat (eyelids, nose, mouth, toes) and shows the cat alone in a few seconds: `node bake/cat.mjs`. The shader has the same places for the open eyes.
 

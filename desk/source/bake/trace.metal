@@ -4,11 +4,17 @@ using namespace metal;using namespace raytracing;
 struct Par{uint w,h,mode,idx,spp,frame;float f,cx,cy;float ex,ey,ez;float ax,ay,az;float bx,by,bz;uint pad;};
 // modes: 0 buffers, 1 sky band, 2 bounced sun, 3 bounced lamp, 4 screen part
 struct Rng{uint s;float n(){s=s*747796405u+2891336453u;uint w=((s>>((s>>28)+4))^s)*277803737u;w=(w>>22)^w;return float(w>>8)/16777216.0;}};
-struct Hit{bool ok;float t;float3 p,n,ng,c;uint m;};
+struct Hit{bool ok,fr;float t;float3 p,n,ng,c;uint m;};
 struct Scene{primitive_acceleration_structure as;device const packed_float3*pos;device const packed_float3*nrm;device const packed_float3*col;device const uint*idx;device const uint*mat;};
 static Hit trace(thread const Scene&S,float3 o,float3 d,float tmax){ray r(o,d,0.0004,tmax);intersector<triangle_data> I;I.assume_geometry_type(geometry_type::triangle);auto q=I.intersect(r,S.as);Hit h;h.ok=q.type!=intersection_type::none;if(!h.ok)return h;
  uint k=q.primitive_id;uint3 v(S.idx[k*3],S.idx[k*3+1],S.idx[k*3+2]);float2 b=q.triangle_barycentric_coord;float3 w(1-b.x-b.y,b.x,b.y);float3 a=S.pos[v.x],e=S.pos[v.y],g=S.pos[v.z];h.t=q.distance;h.p=o+d*h.t;h.ng=normalize(cross(e-a,g-a));if(dot(h.ng,d)>0)h.ng=-h.ng;
- h.n=normalize(float3(S.nrm[v.x])*w.x+float3(S.nrm[v.y])*w.y+float3(S.nrm[v.z])*w.z);if(dot(h.n,h.ng)<0)h.n=-h.n;if(dot(h.n,d)>-.02)h.n=normalize(h.n-d*(dot(h.n,d)+.02));h.c=float3(S.col[v.x])*w.x+float3(S.col[v.y])*w.y+float3(S.col[v.z])*w.z;h.m=S.mat[k];return h;}
+ h.n=normalize(float3(S.nrm[v.x])*w.x+float3(S.nrm[v.y])*w.y+float3(S.nrm[v.z])*w.z);h.fr=dot(h.n,d)<0;if(dot(h.n,h.ng)<0)h.n=-h.n;if(dot(h.n,d)>-.02)h.n=normalize(h.n-d*(dot(h.n,d)+.02));h.c=float3(S.col[v.x])*w.x+float3(S.col[v.y])*w.y+float3(S.col[v.z])*w.z;h.m=S.mat[k];return h;}
+// The second layer (BEHIND=1): what the eye would see if the nearest thing were not there: the ray goes on through it to the first outer side that lies clearly further back
+#ifdef BEHIND
+static Hit peel(thread const Scene&S,float3 o,float3 d){Hit a=trace(S,o,d,40);if(!a.ok)return a;float t=a.t;for(int i=0;i<40;i++){Hit b=trace(S,o+d*(t+.0008),d,40);if(!b.ok)return b;t+=.0008+b.t;b.t=t;if(b.fr&&1/(a.t*-d.z)-1/(t*-d.z)>.022&&!(b.m==a.m&&t-a.t<.35))return b;}a.ok=false;return a;}
+#else
+static Hit peel(thread const Scene&S,float3 o,float3 d){return trace(S,o,d,40);}
+#endif
 static bool vis(thread const Scene&S,float3 o,float3 d,float tmax){ray r(o,d,0.0006,tmax);intersector<> I;I.assume_geometry_type(geometry_type::triangle);I.accept_any_intersection(true);return I.intersect(r,S.as).type==intersection_type::none;}
 static float3 cosHemi(float3 n,thread Rng&g){float a=g.n()*6.2831853,z=g.n()*2-1,r=sqrt(max(0.0,1-z*z));return normalize(n+float3(r*cos(a),r*sin(a),z)*.9999);}
 // sky bands: 0 low left, 1 low right, 2 high
@@ -24,10 +30,10 @@ static float emit(constant Par&P,Hit h,float3 d){if(P.mode==4&&h.m==5&&h.ng.z>0)
 kernel void render(uint2 id[[thread_position_in_grid]],constant Par&P[[buffer(0)]],primitive_acceleration_structure as[[buffer(1)]],device const packed_float3*pos[[buffer(2)]],device const packed_float3*nrm[[buffer(3)]],device const packed_float3*col[[buffer(4)]],device const uint*idx[[buffer(5)]],device const uint*mat[[buffer(6)]],device float4*A[[buffer(7)]],device float4*B[[buffer(8)]],device float4*C[[buffer(9)]]){
  if(id.x>=P.w||id.y>=P.h)return;uint k=id.y*P.w+id.x;Scene S{as,pos,nrm,col,idx,mat};Rng g{(k*1973u+P.frame*9277u+P.mode*26699u+P.idx*7919u)|1u};for(int i=0;i<3;i++)g.n();
  float3 eye(P.ex,P.ey,P.ez);auto dir=[&](float2 q){return normalize(float3((q.x-P.cx)/P.f,-(q.y-P.cy)/P.f,-1));};
- float2 c0=float2(id)+.5;Hit H=trace(S,eye,dir(c0),40);
- if(P.mode==0){if(!H.ok){A[k]=float4(0);B[k]=float4(0);C[k]=float4(0);return;}float3 a=0,n=0;float w=0;for(uint s=0;s<P.spp;s++){float3 d=dir(float2(id)+float2(g.n(),g.n()));Hit h=trace(S,eye,d,40);if(h.ok&&h.m==H.m&&fabs(h.t-H.t)<.03){a+=h.c;n+=h.n;w++;}}if(w<1){a=H.c;n=H.n;w=1;}A[k]=float4(a/w,H.m);B[k]=float4(normalize(n),0);C[k]=float4(eye.z-H.p.z,0,0,1);return;}
+ float2 c0=float2(id)+.5;Hit H=peel(S,eye,dir(c0));
+ if(P.mode==0){if(!H.ok){A[k]=float4(0);B[k]=float4(0);C[k]=float4(0);return;}float3 a=0,n=0;float w=0;for(uint s=0;s<P.spp;s++){float3 d=dir(float2(id)+float2(g.n(),g.n()));Hit h=peel(S,eye,d);if(h.ok&&h.m==H.m&&fabs(h.t-H.t)<.03){a+=h.c;n+=h.n;w++;}}if(w<1){a=H.c;n=H.n;w=1;}A[k]=float4(a/w,H.m);B[k]=float4(normalize(n),0);C[k]=float4(eye.z-H.p.z,0,0,1);return;}
  if(!H.ok)return;
- float3 acc=0;for(uint s=0;s<P.spp;s++){float3 o=eye,d;Hit h;bool ok=false;for(int t=0;t<4&&!ok;t++){d=dir(float2(id)+float2(g.n(),g.n()));h=trace(S,eye,d,40);ok=h.ok&&h.m==H.m&&fabs(h.t-H.t)<.05;}if(!ok){h=H;d=dir(c0);}
+ float3 acc=0;for(uint s=0;s<P.spp;s++){float3 o=eye,d;Hit h;bool ok=false;for(int t=0;t<4&&!ok;t++){d=dir(float2(id)+float2(g.n(),g.n()));h=peel(S,eye,d);ok=h.ok&&h.m==H.m&&fabs(h.t-H.t)<.05;}if(!ok){h=H;d=dir(c0);}
   float3 thr=1,L=0;float3 c1=max(h.c,.05);
   for(int b=0;b<7;b++){float2 m=mats(h.m);float cv=max(dot(h.n,-d),.02);float F=m.x>0?m.x*(.04+.96*pow(1-cv,5.)*(1-m.y*.8)):0;float ps=m.x>0?clamp(F*2,.08,.8):0;bool first=b==0;
    if(g.n()<ps){thr*=F/ps;if(first)thr/=c1;float a=m.y*m.y;float u=g.n(),ph=g.n()*6.2831853;float ct=sqrt((1-u)/(1+(a*a-1)*u)),st=sqrt(max(0.,1-ct*ct));float3 t=normalize(cross(fabs(h.n.y)<.9?float3(0,1,0):float3(1,0,0),h.n)),bt=cross(h.n,t);float3 hv=t*(st*cos(ph))+bt*(st*sin(ph))+h.n*ct;float3 r=reflect(d,hv);if(dot(r,h.ng)<=0)break;o=h.p+h.ng*.0005;d=r;

@@ -19,3 +19,5 @@ export const corners='radial-gradient(67% 67% at 50% 55%,#0000 51%,#00000008 60%
 // the desk stands below the words, and beside them from 990 px. Below 700 px the shade of the lamp stands to the right of the words, which end 480 px from the left. strip: no words over it, the page fades the last quarter
 export const hero=(w,h)=>w<990?[w<700?Math.min(480/w,1-84/w):.5,(h/2+(w<600?64:w<770?44:84))/h,1-12/w,(h-(w<600?44:64))/h]:[.5,.06,1-16/w,.5+60/h];
 export const strip=(w,h)=>[0,.42,1,h<230?.82:.73];
+// Each visit opens at one of these moments: the hour, and whether it rains. A page can choose one, lay the still of that moment under the scene (still-0.webp and so on) and tell the scene its number as the option "opening"
+export const openings=[[7.3],[8.6],[15.5],[17.6],[18.8],[19.3],[21.5],[17.2,1]];

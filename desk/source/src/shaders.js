@@ -17,7 +17,7 @@ const float CLL=-1.5,CLR=1.54;
 const float CLL=-99.,CLR=99.;
 #endif
 const float F=460.,CX=328.,CY=178.;
-uniform vec2 uCrop,uSize,uPar;uniform float uT,uExp,uNight,uUp;uniform vec3 uSunD,uSunC;uniform vec2 uSunPx,uMoonPx;uniform float uNoon;
+uniform vec2 uCrop,uSize,uPar,uCSh,uPan;uniform float uT,uExp,uNight,uUp;uniform vec3 uSunD,uSunC;uniform vec2 uSunPx,uMoonPx;uniform float uNoon;
 uniform mat4 uSunM,uLampM;uniform vec2 uSunE;uniform vec3 uLampP,uLampD,uLampC;uniform int uTaps;uniform float uSoft,uGlsOn;uniform sampler2D uGls;
 uniform sampler2D uGeo;uniform sampler2DShadow uSunS,uLampS;uniform sampler2D uSunZ,uLampZ;
 float hs(ivec2 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13))*1274126177u;h^=h>>16;return float(h&0xffffffu)/16777216.;}
@@ -25,8 +25,9 @@ float hs(ivec2 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13))
 float halo(vec3 n,vec3 V,vec3 L){float g=1.-max(dot(n,V),0.);return(1.2*pow(g,1.8)+1.4*pow(g,4.))*smoothstep(-.7,.45,dot(n,L))*(.60+.90*pow(max(-dot(V,L),0.),2.))*(1.-.5*uNoon);}
 float vn(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+ivec2(1,0)),f.x),mix(hs(i+ivec2(0,1)),hs(i+ivec2(1,1)),f.x),f.y);}
 float bay(ivec2 p){int x=p.x&7,y=p.y&7,v=0;for(int b=0;b<3;b++){int a=(x>>b)&1,c=(y>>b)&1;v|=((a^c)<<(5-2*b))|(c<<(4-2*b));}return (float(v)+.5)/64.;}
-int idAt(ivec2 q){return int(texelFetch(uGeo,q+ivec2(GX,GH+GY),0).b*255./16.+.5);}
-float invZ(ivec2 q){vec2 d=texelFetch(uGeo,q+ivec2(GX,2*GH+GY),0).rg;return .22+.62*(d.r*65280.+d.g*255.)/65535.;}
+// the second layer: what lies behind the near things, along their edges. It stands under the first one in the same pictures
+int gO=0;int idAt(ivec2 q){return int(texelFetch(uGeo,q+ivec2(GX,GH+GY+gO*3*GH),0).b*255./16.+.5);}
+float invZ(ivec2 q){vec2 d=texelFetch(uGeo,q+ivec2(GX,2*GH+GY+gO*3*GH),0).rg;return .22+.62*(d.r*65280.+d.g*255.)/65535.;}
 vec3 posAt(vec2 q,float iz){float z=1./iz;return EYE+vec3((q.x+.5-CX)/F*z,-(q.y+.5-CY)/F*z,-z);}
 // The curtains hang in the plane z = .095. uCur, uCurV: their leading edges, as a curve from the rail to the hem. A direct beam does not get through the cloth: its light comes out soft (SCENE, cloth)
 uniform vec4 uCur;uniform vec2 uCurV;vec2 clEd(float y){float v=clamp(1.-(y-.45)/1.97,0.,1.);return uCur.xy+uCur.zw*v+uCurV*v*v;}
@@ -106,17 +107,35 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  if(l==0&&(f<13||f==30||f==31)&&uNight<.9){int s=int(sign(uSunPx.x-float(q.x)));float e=texelFetch(uCity,p+ivec2(s,0),0).r<.002?1.:f==3?.8:0.;v=mix(v,mix(vec3(1.,.50,.34),vec3(.95,.93,.90),uNoon)*.85,e*.62*(1.-uNight)*(1.-uStorm)*smoothstep(-.02,.08,uSunD.y)*(1.-.55*uNoon));}
  v+=vec3(.30,.11,.05)*uNight*exp(-pow((hy-88.)/34.,2.))*.30;o=vec4(itm(clamp(v,0.,.97)),float(f));}`;
 export const SCENE=HEAD+COMMON+`
-uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec3 uBar;uniform vec2 uShift[10];uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform vec2 uCSh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
-out vec4 o;
-vec3 lay(int i,ivec2 q){vec3 v=texelFetch(uLight,q+ivec2((i%3)*GW+GX,(i/3)*GH+GY),0).rgb;return v*v*uScale[i];}
+uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec3 uBar;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
+// DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
+#ifdef DRY
+#define uWet 0.
+#define uRain 0.
+#define FRONT 0.
+#define uBolt 0.
+#define uGlsOn 0.
+#define MEDR 0.
+#else
+#define MEDR uMed.x
+#define FRONT uStorm
+#endif
+// WHERE says for each point which point of the bake it shows, whether the curtain, the room or the view outside is there, and what the search found, in whole numbers. The other programs of this family read it. So the long search is built once, and made only when something moved
+#ifdef WHERE
+#define ROOM
+out ivec2 wo;vec4 o;
+#else
+out vec4 o;uniform highp isampler2D uWhere;
+#endif
+vec3 lay(int i,ivec2 q){vec3 v=texelFetch(uLight,q+ivec2((i%3)*GW+GX,(i/3+gO*6)*GH+GY),0).rgb;return v*v*uScale[i];}
 float gD=20.;
 #ifndef ROOM
 // One medium for haze, dawn mist and rain: extinction for each colour, density that falls with height, and light scattered towards the eye (Henyey-Greenstein). d in km
 float hAvg(float h,float H){float e=.04;return abs(h-e)<.002?exp(-e/H):H*(exp(-e/H)-exp(-h/H))/(h-e);}
 float sheet(vec2 q){float x=q.x+q.y*(uSlant*1.6+.10);float s=vn(vec2(x*.017-uT*.50,q.y*.004-uT*.10))*.62+vn(vec2(x*.050-uT*1.05,q.y*.007+9.))*.38;return smoothstep(.28,.70,s);}
-vec3 medium(vec3 c,vec2 q,float d){if(uMed.x+uMed.y+uMed.z<.004)return c;vec3 v=normalize(vec3((q.x-CX)/F,(CY-q.y)/F,-1.));float h=.04+d*v.y;if(d>19.){h=6.;d=min(5.96/max(v.y,.02),26.);}h=max(h,.001);
+vec3 medium(vec3 c,vec2 q,float d){if(MEDR+uMed.y+uMed.z<.004)return c;vec3 v=normalize(vec3((q.x-CX)/F,(CY-q.y)/F,-1.));float h=.04+d*v.y;if(d>19.){h=6.;d=min(5.96/max(v.y,.02),26.);}h=max(h,.001);
  // the curtain of rain comes from the west, and the far town has it first
- float fr=smoothstep(.0,.75,uMed.x*1.8-(1.-q.x/656.)*.8+.12*min(d,3.)*uMed.x);vec3 tr=vec3(uMed.x*fr*(.14+.80*sheet(q))*min(d,5.)*exp(-max(h-1.2,0.)*.5)*(1.-uStorm*(d>19.?.88:.62*smoothstep(1.5,6.,d))));
+ float fr=smoothstep(.0,.75,MEDR*1.8-(1.-q.x/656.)*.8+.12*min(d,3.)*MEDR);vec3 tr=vec3(MEDR*fr*(.14+.80*sheet(q))*min(d,5.)*exp(-max(h-1.2,0.)*.5)*(1.-uStorm*(d>19.?.88:.62*smoothstep(1.5,6.,d))));
  vec3 th=vec3(.62,.84,1.22)*uMed.y*d*hAvg(h,1.2),tm=vec3(uMed.z*d*hAvg(h,.075)*(.55+.9*vn(vec2(q.x*.03-uT*.12,q.y*.09))));vec3 t=tr+th+tm;
  float g=uAirG,hg=(1.-g*g)/pow(1.+g*g-2.*g*dot(v,uSunD),1.5);vec3 S=(uAirR*tr+(uAirH+uAirS*hg)*th+(uAirM+uAirS*hg*.5)*tm)/max(t,vec3(1e-4));vec3 T=exp(-t);return c*T+S*(1.-T);}
 float clouds(vec2 p){return .58*vn(vec2(p.x*.017+uT*.10,p.y*.070))+.28*vn(vec2(p.x*.041+uT*.13+9.,p.y*.15))+.14*vn(vec2(p.x*.10+uT*.16+3.,p.y*.34));}
@@ -127,7 +146,9 @@ float dirt(vec2 q){float lo=smoothstep(120.,250.,q.y),side=max(smoothstep(60.,0.
  float a=abs(length(q-vec2(300.,330.))-168.),b=abs(length(q-vec2(312.,336.))-196.);d+=.34*step(a,.7)*step(.42,vn(q*.09))+.26*step(b,.7)*step(.46,vn(q*.08+3.));
  vec2 f=(q-vec2(443.,205.))*vec2(1.,.72);float l=length(f);if(l<5.&&fract(l*.55+.18*sin(atan(f.y,f.x)*2.))<.45)d+=.40;return d;}
 vec4 cloudAt(vec2 q){vec2 u=(q-vec2(84.,0.))/vec2(480.,208.);return mix(textureLod(uCl0,u,0.),textureLod(uCl1,u,0.),uMix);}
-vec3 sky(vec2 q,ivec2 px){if(uVol>.5){float ds=length(q-uSunPx)/1.5,s=heat(q),hz=(q.y-30.)/(CY-30.);vec3 c=skyC(q);vec4 k=cloudAt(q);float T=k.a;
+vec3 sky(vec2 q,ivec2 px){
+#ifndef FLAT
+ {float ds=length(q-uSunPx)/1.5,s=heat(q),hz=(q.y-30.)/(CY-30.);vec3 c=skyC(q);vec4 k=cloudAt(q);float T=k.a;
   {float b=vn(vec2(q.x*.010+uT*.05,q.y*.040))*.6+vn(vec2(q.x*.027+uT*.09,q.y*.085+5.))*.4,hy=clamp(q.y/CY,0.,1.);c=mix(c,mix(toLin(vec3(.13,.15,.21)),toLin(vec3(.42,.47,.56)),smoothstep(.25,.80,b*.75+hy*hy*.45))*mix(1.,.16,uNight),uStorm*.88);}
   // high thin ice cloud, in long combed strands; it keeps the last colour of the day
   if(uCi.x>.01&&q.y<150.){vec2 u=vec2(q.x*.0085+q.y*.010+uT*.006,q.y*.050-q.x*.011);float n=vn(u*vec2(1.,1.)+vn(u*2.1)*.8)*.6+vn(u*vec2(2.2,3.6)+7.)*.4;n=smoothstep(.50,.86,n)*uCi.x*smoothstep(150.,90.,q.y);float nr=exp(-ds/170.);c=mix(c,mix(mix(toLin(vec3(.74,.40,.50)),toLin(vec3(.99,.62,.42)),nr),toLin(vec3(.93,.95,.98)),max(uNoon,smoothstep(.2,.45,uSunD.y)))*mix(1.,.05,uNight),n*.62*(1.-uStorm));}
@@ -152,18 +173,22 @@ vec3 sky(vec2 q,ivec2 px){if(uVol>.5){float ds=length(q-uSunPx)/1.5,s=heat(q),hz
   float Tm=T;if(uNight>.02&&dm2<8.4){float w=0.;for(int i=0;i<7;i++){float a=float(i)*2.4,r=i==0?0.:4.+float(i);w+=cloudAt(uMoonPx+vec2(cos(a),sin(a))*r*1.3).a;}w/=7.;Tm=mix(w,w*w*(.55+.45*T),uNight);hid=mix(1.,Tm/max(T,.02),uNight);}
   cc+=vec3(.16,.18,.30)*uNight*uMoonK*exp(-dm2*dm2/190.)*T*2.;cc+=vec3(.9,.42,.16)*(1.-uNight)*(1.-uNoon*.8)*(1.-uStorm)*exp(-ds*ds/150.)*T*1.2;c=c0*T+(c-c0)*T*hid+itm(clamp(cc,0.,.95))*(1.-T);
   // the front of a storm from Sumatra: a dark shelf from the right, lowest there, with a ragged edge and a paler sky of rain below it. A bolt lights it from inside
-  {float sg=smoothstep(.70,.98,uStorm);if(sg>.01){float X=float(q.x),e=152.-(482.-X)*.17-(1.-sg)*110.+(vn(vec2(X*.035+uT*.05,2.))-.5)*16.+(vn(vec2(X*.13+uT*.07,7.))-.5)*7.,up=e-float(q.y);
+  {float sg=smoothstep(.70,.98,FRONT);if(sg>.01){float X=float(q.x),e=152.-(482.-X)*.17-(1.-sg)*110.+(vn(vec2(X*.035+uT*.05,2.))-.5)*16.+(vn(vec2(X*.13+uT*.07,7.))-.5)*7.,up=e-float(q.y);
    c=mix(c,itm(mix(vec3(.52,.57,.60),vec3(.17,.16,.24),uNight)*(.72+.28*smoothstep(60.,0.,CY-float(q.y)))),sg*.80*(1.-smoothstep(-2.,3.,up)));
    if(up>0.){float lay=.5+.5*sin(up*.21+vn(vec2(X*.012,up*.03))*5.);c=mix(c,itm(mix(vec3(.018,.026,.044),vec3(.075,.095,.130),clamp(up/95.,0.,1.)*.75+lay*.14)*mix(1.,.34,uNight)+vec3(.50,.52,.66)*uBolt*exp(-length(vec2(q)-uBoltP.xy)/62.)),sg*.86*smoothstep(0.,4.,up));}}}
   if(uCi.y>.02&&q.y>150.&&q.y<CY){float x=q.x-379.-(q.y-150.)*.25,w=smoothstep(30.,8.,abs(x))*(.45+.55*vn(vec2(x*.24,uT*.10)))*smoothstep(150.,160.,q.y);c=mix(c,mix(toLin(vec3(.47,.50,.58)),vec3(.012,.012,.028),uNight),w*uCi.y*.62);}
   if(uBoltP.z>.5&&uBolt>.02&&q.y>uBoltP.y&&q.y<CY){float y=q.y-uBoltP.y,x=uBoltP.x+(vn(vec2(y*.07,uBoltP.w))-.5)*46.+(vn(vec2(y*.31,uBoltP.w+4.))-.5)*11.,dx=abs(q.x-x);c+=vec3(.85,.80,1.)*uBolt*(dx<.6?2.6:0.)+vec3(.35,.30,.60)*uBolt*exp(-dx/5.)*.5;}
   return c;}
+
+#else
  float ds=length(q-uSunPx)/1.5,s=heat(q),n=clouds(q),hz=(q.y-30.)/(CY-30.);vec2 td=normalize(uSunPx-q+.01);float e=n-clouds(q+td*7.);float cv=smoothstep(.50,.66,n);
  vec3 cn=skyC(q);s+=cv*(.55+1.5*exp(-ds/80.)*(1.-uNight))*(uNight>.5?.55:1.)+cv*clamp(e*7.,-.7,1.3)*(1.-.6*uNight);vec3 c=mix(toLin(ramp(s)),mix(cn,toLin(vec3(.97,.95,.93)),cv*.8),uNoon);c=itm(min(c,.97));
  float vis=1.-cv*.85;if(uNight<.98){float d=ds-8.6;if(d<0.)c=mix(c,vec3(9.,6.2,3.2)*(uSunD.y>.12||true?1.:.7),mix(1.,.55,cv));else c+=vec3(.75,.28,.09)*exp(-d/9.)*(1.-uNight)*vis;}
  if(uNight>.02){float dm=length(q-uMoonPx)/1.5;vec2 r0=(q-uMoonPx)/1.5-uMoonO;if(dm<8.2){vec2 r=(q-uMoonPx)/1.5-uMoonO;float dk=smoothstep(8.3,7.9,length(r));vec3 m=mix(vec3(1.9,1.85,1.75)*(.86+.2*vn(q*.35)),c+vec3(.012,.014,.028),dk);c=mix(c,m,uNight*mix(1.,.35,cv));}else c+=vec3(.10,.11,.20)*exp(-(dm-8.2)/4.5)*uNight*smoothstep(2.,9.,length(r0));
   if(dm>9.5)c+=texelFetch(uStar,clamp(px-ivec2(uCrop),ivec2(0),ivec2(uSize)-1),0).rgb*uNight*(1.-cv);}
- return c;}
+ return c;
+#endif
+}
 bool gInk=false,gLeaf=false,gWood=false;
 // The big wheel at d from its hub: 1 rim and hub, 2 spoke, 3 cabin, 4 legs
 const vec3 FLY=vec3(${FLY.map(f)});const float SH0=${f(SHORE[0])},SH1=${f(SHORE[1])};
@@ -178,7 +203,7 @@ vec3 sea(ivec2 q,float hy,vec3 hz){vec2 Q=vec2(q);float f=clamp(hy/36.,0.,1.),wi
   // a low sun also touches the crests to its sides
   float lo=(1.-uNoon)*(1.-uNight)*exp(-abs(dx)/85.);if(lo>.05)w+=min(uSunC,vec3(1.6))*lo*(.06+.42*step(.70,vn(vec2(Q.x*.33+uT*.4,Q.y*1.9-uT*.6))))*(1.-uStorm);}
  float S=Q.x>=FLY.x-24.&&Q.x<FLY.x+32.?SH1:SH0,dy=Q.y-S;
- if(dy>=0.){float calm=smoothstep(.42,.08,uRain),fade=smoothstep(mix(9.,19.,uNight),0.,dy)*calm*mix(.55,.95,uNight);if(fade>.02){float sh=round((vn(vec2(Q.y*.9-uT*1.4,Q.x*.06))-.5)*(1.4+dy*.28)*(1.+wind)),k=mix(3.6,3.,uNight);vec4 a=vec4(0);
+ if(dy>=0.){float calm=1.-smoothstep(.08,.42,uRain),fade=smoothstep(mix(9.,19.,uNight),0.,dy)*calm*mix(.55,.95,uNight);if(fade>.02){float sh=round((vn(vec2(Q.y*.9-uT*1.4,Q.x*.06))-.5)*(1.4+dy*.28)*(1.+wind)),k=mix(3.6,3.,uNight);vec4 a=vec4(0);
    for(int i=0;i<4;i++){float y=S-1.5-(dy+float(i)*.5)*k;ivec2 m=ivec2(int(Q.x+sh),int(y));if(S==SH1){int j=wheelAt(vec2(m)+.5-FLY.xy);if(j>0){a+=vec4(wheelC(j,hz)*(1.+uNight),1.);continue;}}if(y<119.)continue;vec4 t=land(m+ivec2(32,-118));if(t.a>.5&&t.a<13.5)a+=vec4(min(t.rgb,vec3(1.4))*(1.+1.2*uNight),1.);}
    if(a.a>0.)w=mix(w,a.rgb/a.a,min(a.a*.32,1.)*fade*step(.22+.022*dy,vn(vec2(Q.x*.24+uT*.25,Q.y*1.5-uT*.9))));}
   // the lamps along the quay
@@ -192,9 +217,9 @@ vec3 city(ivec2 q,vec2 par,vec3 sk){vec3 c=sk;float hy=float(q.y)-CY;HZ gD=20.;g
  // at night the gardens glow between the dark towers
  if(uNight>.05&&hy>-26.&&hy<22.){vec2 g=vec2(q)-vec2(322.,186.),k=vec2(q)-vec2(376.,187.);c+=uNight*(1.-.5*uRain)*(mix(vec3(.060,.022,.120),vec3(.100,.022,.070),.5+.5*sin(uT*.4))*exp(-dot(g,g)/220.)+vec3(.035,.024,.100)*exp(-dot(k,k)/300.))*(.7+.6*bay(q.yx+3));}
  for(int l=0;l<3;l++){if(l==1&&hy<24.&&hy>-22.){int k=wheelAt(vec2(q)+.5-FLY.xy);if(k>0){c=itm(clamp(wheelC(k,hz)*(1.-.45*uRain),0.,.97));gD=1.1;}}
-  ivec2 p=ivec2(q.x+32+int(round(uPar.x*(float(l)*1.2-2.))),q.y-118+l*176);if(q.y<118)break;if(p.x<0||p.x>=720)continue;float dk=l==0?2.6:l==1?mix(1.4,.8,min(uRain*2.,1.)):.42;
-  if(l==2){float y=float(q.y)-(CY+67.);bool pil=y>=8.5&&(q.x+400)%46<4;if(y>-3.5&&y<=5.5){float x=float(q.x)-uTrain;if(x>0.&&x<176.){float m=mod(x,44.);if(m>1.5){vec3 v=toLin(mix(vec3(.80,.66,.70),vec3(.20,.17,.30),uNight));if(y>2.5)v=toLin(mix(vec3(.72,.20,.22),vec3(.34,.08,.14),uNight));if(y<-2.5)v*=.7;if(y>-1.6&&y<1.6&&mod(m-3.,5.)<3.6)v=mix(toLin(vec3(.18,.12,.24)),vec3(1.,.66,.32),max(uNight,uStorm*.6));c=itm(clamp(v,0.,.97));gD=dk;continue;}}}
-   if(y>5.5&&y<8.5||pil){vec3 v=toLin(y<6.6?vec3(.44,.34,.42):vec3(.27,.19,.29));v*=mix(1.,.40,uNight);v=mix(v,hz,.10*(1.-uNight));if(uWet>.01&&y<6.6){float a=smoothstep(.45,.8,vn(vec2(float(q.x)*.19,5.)));v+=uWet*(hz*.30*(1.-uNight)+vec3(1.,.52,.20)*.30*a*uNight);}c=itm(clamp(v,0.,.97));gD=dk;continue;}}
+  ivec2 p=ivec2(q.x+32+(l==2?int(uPar.x):0),q.y-118+l*176);if(q.y<118)break;if(p.x<0||p.x>=720)continue;float dk=l==0?2.6:l==1?mix(1.4,.8,min(uRain*2.,1.)):.42;
+  if(l==2){int X=q.x+int(uPar.x);float y=float(q.y)-(CY+67.);bool pil=y>=8.5&&(X+400)%46<4;if(y>-3.5&&y<=5.5){float x=float(X)-uTrain;if(x>0.&&x<176.){float m=mod(x,44.);if(m>1.5){vec3 v=toLin(mix(vec3(.80,.66,.70),vec3(.20,.17,.30),uNight));if(y>2.5)v=toLin(mix(vec3(.72,.20,.22),vec3(.34,.08,.14),uNight));if(y<-2.5)v*=.7;if(y>-1.6&&y<1.6&&mod(m-3.,5.)<3.6)v=mix(toLin(vec3(.18,.12,.24)),vec3(1.,.66,.32),max(uNight,uStorm*.6));c=itm(clamp(v,0.,.97));gD=dk;continue;}}}
+   if(y>5.5&&y<8.5||pil){vec3 v=toLin(y<6.6?vec3(.44,.34,.42):vec3(.27,.19,.29));v*=mix(1.,.40,uNight);v=mix(v,hz,.10*(1.-uNight));if(uWet>.01&&y<6.6){float a=smoothstep(.45,.8,vn(vec2(float(X)*.19,5.)));v+=uWet*(hz*.30*(1.-uNight)+vec3(1.,.52,.20)*.30*a*uNight);}c=itm(clamp(v,0.,.97));gD=dk;continue;}}
   vec4 t=land(p);if(l==2&&uGustL>.0){ivec2 s=ivec2(int(round(sin(uT*2.1+float(q.y)*.55+floor(float(q.x)/14.)*2.)*uGustL)),0);vec4 m=land(p+s);if(abs(m.a-9.)<.5||abs(t.a-9.)<.5&&m.a>5.5)t=m;} // laundry in the wind
   if(l==0&&t.a<.5&&q.x>302&&q.x<396&&q.y>175&&q.y<196){float e=0.;for(int i=0;i<4;i++){float k=land(p+ivec2(i==0?1:i==1?-1:0,i==2?1:i==3?-1:0)).a;if(abs(k-10.)<.5||abs(k-15.)<.5)e=1.;}if(e>.5){c=mix(c,itm(vec3(.030,.018,.050)),.55);gD=2.2;}}
   if(t.a<.5||l==0&&q.y>230)continue;if(abs(t.a-10.)<.5||abs(t.a-15.)<.5){c=t.rgb;gD=2.2;gInk=false;continue;}c=t.a>13.5&&t.a<14.5?mix(c,t.rgb,.5):t.rgb;gLeaf=l==2&&abs(t.a-20.)<.5;gInk=gLeaf||abs(t.a-13.)<.5;gD=dk;}
@@ -211,9 +236,9 @@ bool cloth(ivec2 q,ivec2 px){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.
  float in_=smoothstep(-1.15,-1.03,w.x)*smoothstep(1.15,1.03,w.x)*smoothstep(.80,.90,w.y)*smoothstep(2.31,2.20,w.y),tg=0.;for(int i=0;i<14;i++){ivec2 t=px+ivec2(vec2(cos(float(i)*2.4+.4),sin(float(i)*2.4+.4))*(1.5+float(i)*1.05));tg+=all(greaterThanEqual(t,ivec2(0)))&&t.x<int(uSize.x)&&t.y<int(uSize.y)&&texelFetch(uTree,t,0).a>.5?0.:1.;}tg/=14.;
  float bar=1.-.42*exp(-pow((w.x+.33)/.055,2.))-(w.x>-.33?.36*exp(-pow((w.y-1.91)/.05,2.)):0.);
  vec3 c=(mix(uSkyO[0],uSkyO[1],smoothstep(-.7,.7,w.x))*.42+uSkyO[2]*.30*v)*mix(mix(1.,.62,uNoon),.30,uNight)*mix(mix(.55,.34,uNoon),1.,tg)*bar*in_;
- if(uNight>.02){vec2 g=vec2(q);c+=uNight*in_*bar*(vec3(1.,.52,.20)*.040*smoothstep(176.,246.,g.y)*(.55+.7*vn(vec2(g.x*.035,3.)))+(vec3(.42,.14,.60)+uWK.rgb*uWK.w)*.075*exp(-length(g-vec2(${f(FLY[0])},${f(FLY[1])}))/20.)+vec3(1.,.66,.34)*.045*exp(-length((g-vec2(385.,165.))/vec2(1.5,1.))/22.)+vec3(.45,.55,.95)*uMoonK*.15*exp(-length(g-uMoonPx)/15.))*(.70+.60*bay(px.yx+3));} // a grain of its own, because these glows are so soft that the palette would draw them as rings
+ if(uNight>.02){vec2 g=vec2(q);c+=uNight*in_*bar*(vec3(1.,.52,.20)*.040*smoothstep(176.,246.,g.y)*(.55+.7*vn(vec2(g.x*.035,3.)))+(vec3(.42,.14,.60)+uWK.rgb*uWK.w)*.075*exp(-length(g-vec2(${f(FLY[0])},${f(FLY[1])}))/20.)+vec3(1.,.66,.34)*.045*exp(-length((g-vec2(385.,165.))/vec2(1.5,1.))/22.)+vec3(.45,.55,.95)*uMoonK*.15*exp(-length(g-uMoonPx)/15.))*(.70+.60*bay((px+ivec2(uPan)).yx+3));} // a grain of its own, because these glows are so soft that the palette would draw them as rings
  c+=uBolt*vec3(.62,.62,.90)*.75*mix(.30,1.,tg)*bar*in_;
- if(dot(uSunC,vec3(1))>.0005){float vis=sunVis(vec3(w,.055),bay(px)*6.283),ls=length(vec2(q)-uSunPx);c+=uSunC*vis*(mix(.36,.09,uNight)*max(dot(n,vec3(-uSunD.xy,-uSunD.z)),.25)+(1.-uNight)*(1.5*exp(-ls*ls/180.)+.42*exp(-ls/34.)));}
+ if(dot(uSunC,vec3(1))>.0005){float vis=sunVis(vec3(w,.055),bay(px+ivec2(uPan+uCSh))*6.283),ls=length(vec2(q)-uSunPx);c+=uSunC*vis*(mix(.36,.09,uNight)*max(dot(n,vec3(-uSunD.xy,-uSunD.z)),.25)+(1.-uNight)*(1.5*exp(-ls*ls/180.)+.42*exp(-ls/34.)));}
  c/=1.+.62*max(dot(c,vec3(.3,.5,.2))*uExp-.25,0.);c*=T*1.12*vec3(1.,.90,.76);
  // the heart of the crown lies over the upper left corner: a deep soft shadow with a few gaps. The name stands in it
  if(l){vec2 m=vec2(px),g=(m-uNam.xy)/vec2(uNam.z+46.,uNam.w+30.);float n=vn(m*.070+vec2(sin(uT*.5)*.35,sin(uT*.7)*.25))*.55+vn(m*.17+vec2(sin(uT*.9)*.4,3.))*.45,r=dot(g,g),d=r+(n-.5)*2.6*smoothstep(.12,1.1,r),gap=smoothstep(.60,.70,vn(m*.135+vec2(7.+sin(uT*.6)*.3,sin(uT*.8)*.3)))*smoothstep(.30,.62,r)*smoothstep(1.7,1.1,r)*(1.-uNight);c*=(1.-.87*uVeil*smoothstep(1.7,.35,d)*(1.-.75*gap))*(1.+.7*gap);}
@@ -236,16 +261,29 @@ bool cloth(ivec2 q,ivec2 px){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.
 #endif
  o=vec4(c*uExp,.35);return true;}
 #endif
-// SCENE is two programs: what lies outside with the curtains, and with ROOM the things in the room, which are drawn less often. Together they fill the picture
+// SCENE is four programs: WHERE, then what lies outside, with CLOTH the curtains, and with ROOM the things in the room, which are drawn less often. Together they fill the picture
 bool onCloth(ivec2 q){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.5)*(2.855/F),e=clEd(w.y);return w.y<=2.42&&(w.x<=e.x&&w.x>CLL||w.x>=e.y&&w.x<CLR);}
-void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q=q0;bool ok=false;
- for(int i=0;i<10;i++){q=clamp(q0+ivec2(uShift[i]),ivec2(-GX,-GY),ivec2(GW-GX-1,575));if(idAt(q)==0)continue;float d=(invZ(q)-.22)/.50*9.;if(int(clamp(d+.5,0.,9.))==9-i){ok=true;break;}}
- if(!ok){q=clamp(q0+ivec2(uShift[9]),ivec2(-GX,-GY),ivec2(GW-GX-1,575));if(idAt(q)!=0){ivec2 b=q;for(int s=1;s<5;s++){if(idAt(b+ivec2(s,0))==0){q=b+ivec2(s,0);break;}if(idAt(b-ivec2(s,0))==0){q=b-ivec2(s,0);break;}}}}
+// The view moves with the pointer: each step of depth is a sheet that moves by whole points, uShift. Things stay in one piece: the cat is one sheet, and so is the monitor
+ivec2 inside(ivec2 q){return clamp(q,ivec2(-GX,-GY),ivec2(GW-GX-1,575));}
+int stepOf(ivec2 q){int id=idAt(q);return id==0?-1:id==3?10:id==4||id==5||id==16?7:int(clamp((invZ(q)-.26)/.0185+2.,2.,27.));}
+// which sheet one sees at a point, from the near ones to the far ones, and where in the picture that is: -1 through the window, -2 a place that nothing covers now
+uniform float uTwo;
+int seek(ivec2 p,out ivec2 q){ivec2 l=ivec2(99);int a=0,b=-3;for(int i=27;i>1;i--){ivec2 s=ivec2(uShift[i]);if(s!=l){l=s;q=inside(p+s);gO=0;a=stepOf(q);if(uTwo>.5){gO=1;b=stepOf(q);}}if(a==i){gO=0;return i;}if(b==i){gO=1;return i;}
+  if(uTwo>.5&&b<0&&a>i&&a-i<4){vec2 m=texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).rg;if(m.r>.5&&m.g>.5){gO=0;return -2;}}} // a small thing stood here, right on another that nobody has seen
+ gO=0;if(a<0)return -1;if(uTwo>.5&&b<0&&texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).r<.5){gO=1;return -1;}return -2;}
+void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=false;
+#ifdef WHERE
+ q=inside(q0);
+ if(uSlid>.5&&seek(q0,q)<-1){ // it shows what stands next to it and further back
+  int own=stepOf(q),far=own;for(int s=1;s<20&&far>=own-1;s++)for(int k=0;k<4;k++){ivec2 t;int was=gO,b=seek(q0+(k==0?ivec2(s,0):k==1?ivec2(-s,0):k==2?ivec2(0,s):ivec2(0,-s)),t);if(b>-2&&b<far&&(uTwo<.5||b>-1)){far=b;q=t;}else gO=was;}}
+ qs=q-ivec2(uCrop-uPan); // for the grain, which stays with the thing
 #if GX>99
  // the leaves of the two large plants swing on their stalks, the tips later and further. uLf: fern now and a moment ago, monstera now and a moment ago
  if(q.x<104||q.x>540){bool l=q.x<104;vec2 r=vec2(q)-(l?vec2(-19.,282.):vec2(664.,404.));float h=min(length(r)/(l?95.:165.),1.),s=mix(l?uLf.x:uLf.z,l?uLf.y:uLf.w,h)*h*(.75+.5*vn(vec2(q)*.045+7.));ivec2 m=ivec2(int(round(s*3.2)),int(round(abs(s)*r.x/(l?95.:120.)*-1.3)));
   if(m!=ivec2(0)&&r.y<6.){ivec2 a=q-m;int ia=idAt(a),i0=idAt(q);if(ia==9)q=a;else if(i0==9){int g=m.x<0?1:-1;for(int s=1;s<9;s++){int ib=idAt(q+ivec2(s*g,0));if(ib!=9){q+=ivec2(s*g,0);break;}}}}}
 #endif
+ // the cat moves in the places of its own sheet. What lies beside it asks there too, and keeps its own place when no cat comes
+ ivec2 qw=q;int gw=gO;bool ask=uSlid>.5&&idAt(q)!=3&&stepOf(q)<10&&q0.x+int(uShift[10].x)>330;if(ask){q=inside(q0+ivec2(uShift[10]));gO=0;if(idAt(q)==3){q=qw;gO=gw;ask=false;}}
  // the cat breathes: rows of its back rise by a pixel. uCat = breath, ear, eye, -
  // uCatB = squash, head up, lean or tilt, stretch. What it gains in height it loses in width
  if(q.x>346&&q.x<474&&q.y>232&&q.y<322){float X=float(q.x),Y=float(q.y),by=313.;float wx=smoothstep(388.,410.,X)*smoothstep(464.,446.,X),hd=smoothstep(408.,390.,X),up=clamp((by-Y)/52.,0.,1.);
@@ -256,48 +294,55 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q=q0;bool ok=fals
  if(q.x>358&&q.x<468&&q.y>240&&q.y<320){  float h=float(281-q.y)/12.;if(abs(uCat.y)>.01&&h>0.&&h<1.3&&q.x>372&&q.x<395){int sx=int(round(uCat.y*h*3.));if(sx!=0){ivec2 a=q-ivec2(sx,0);if(idAt(a)==3&&a.x>376&&a.x<390)q=a;else if(idAt(q)==3&&q.x>375&&q.x<388&&q.y<279){for(int s=1;s<9;s++)if(idAt(q+ivec2(s*sign(-sx),0))!=3){q+=ivec2(s*sign(-sx),0);break;}}}}}
  if(abs(uNod.x)>.004){for(int s=0;s<1;s++){float h=clamp((255.-float(q.y))/50.,0.,1.);if(q.x>60&&q.x<150&&q.y>150&&q.y<258){int sx=int(round(uNod.x*h*h*6.));if(sx!=0){ivec2 a=q-ivec2(sx,0);int ia=idAt(a),i0=idAt(q);if(ia==9||ia==13)q=a;else if(i0==9||i0==13)for(int s=1;s<9;s++){int ib=idAt(q+ivec2(s*sign(-sx),0));if(ib!=9&&ib!=13){q+=ivec2(s*sign(-sx),0);break;}}}}}}
  // a paw reaches out over the paper: the end of the front paw, moved, and its wrist drawn out behind it
- bool paw=false;if(uFx.z>.03&&q.x>345&&q.x<392&&q.y>300&&q.y<332){vec2 m=vec2(5.,13.)*uFx.z;float t=clamp((float(q.y)-301.)/(4.+m.y),0.,1.);ivec2 r=q-ivec2(round(m*t));if(idAt(r)==3&&r.y>299&&idAt(q)!=3){q=r;paw=true;}}
- int id=idAt(q);vec2 hv=vec2(q);
- if((id==0||invZ(q)<.351)&&onCloth(q0+ivec2(uCSh))){
-#ifdef ROOM
- discard;
+ if(uFx.z>.03&&q.x>345&&q.x<392&&q.y>300&&q.y<332){vec2 m=vec2(5.,13.)*uFx.z;float t=clamp((float(q.y)-301.)/(4.+m.y),0.,1.);ivec2 r=q-ivec2(round(m*t));if(idAt(r)==3&&r.y>299&&idAt(q)!=3){q=r;paw=true;}}
+ if(ask&&idAt(q)!=3){q=qw;gO=gw;}
+ int id=idAt(q),kind=(id==0||invZ(q)<.351)&&onCloth(q0+ivec2(uCSh))?1:id==0?0:2;
+ wo=ivec2((q.x+512)|(q.y+512)<<12|kind<<24|gO<<26|(paw?1:0)<<27,(qs.x+4096)|(qs.y+4096)<<14);
 #else
- cloth(q0+ivec2(uCSh),px);return;
+ {ivec2 w=texelFetch(uWhere,px,0).rg;q=ivec2(w.x&4095,w.x>>12&4095)-512;qs=ivec2(w.y&16383,w.y>>14&16383)-4096;gO=w.x>>26&1;paw=(w.x>>27&1)==1;int kind=w.x>>24&3;
+ if(kind==1){
+#ifdef CLOTH
+ o=vec4(0);cloth(q0+ivec2(uCSh),px);return;
+#else
+ discard;
 #endif
  }
+#ifdef CLOTH
+ }discard;
+#else
 #ifndef ROOM
- if(id!=0)discard;
- {ivec2 qq=q;if(uFx.x>.03&&q.y>158&&q.y<250&&q.x>250&&q.x<410){float a=uFx.x*smoothstep(158.,205.,float(q.y))*smoothstep(80.,45.,abs(float(q.x)-330.));qq.x+=int(round(sin(float(q.y)*.75+uT*17.+sin(float(q.x)*.21)*1.6)*a*1.7));}vec4 gs=vec4(.5,0,0,0);if(uGlsOn>.5){ivec2 g=q-ivec2(138,50);if(g.x>=0&&g.y>=0&&g.x<344&&g.y<216)gs=texelFetch(uGls,g,0);}bool dr=gs.b>.5;
+ if(kind!=0)discard;}ivec2 qp=inside(q0+ivec2(uCSh));q=q0; // qp: the point of the pane, q: what stands behind it
+ {ivec2 qq=q;if(uFx.x>.03&&q.y>158&&q.y<250&&q.x>250&&q.x<410){float a=uFx.x*smoothstep(158.,205.,float(q.y))*smoothstep(80.,45.,abs(float(q.x)-330.));qq.x+=int(round(sin(float(q.y)*.75+uT*17.+sin(float(q.x)*.21)*1.6)*a*1.7));}vec4 gs=vec4(.5,0,0,0);if(uGlsOn>.5){ivec2 g=qp-ivec2(138,50);if(g.x>=0&&g.y>=0&&g.x<344&&g.y<216)gs=texelFetch(uGls,g,0);}bool dr=gs.b>.5;
   vec3 c=sky(vec2(qq),qq),c1=c;c=city(qq,uPar,c);
  // the rising sun outshines the edge of the towers, so its disc stays round
  if(uSunPx.x<258.&&uNight<.5&&qq.y<int(CY)&&c!=c1)c=mix(c,vec3(9.,6.2,3.2),smoothstep(9.,8.2,length(vec2(qq)-uSunPx)/1.5)*(1.-uStorm)*step(.02,uSunB.r));
  if(uMoonPx.x<258.&&uNight>.5&&qq.y<int(CY))c=mix(c,c1,smoothstep(9.,8.4,length(vec2(qq)-uMoonPx)/1.5)*uMoonK);float tk=1.;{vec4 tr=texelFetch(uTree,clamp(px+qq-q,ivec2(0),ivec2(uSize)-1),0);if(tr.a>.5){c=tr.rgb;gInk=true;gLeaf=true;gWood=tr.a<.9;gD=.03;tk=.3;}}
-  if(gInk&&uMed.x+uMed.y>.3)gInk=false;c=medium(c,vec2(qq),gD);if(gD>19.&&uMed.y>.02){ // haze: brighter towards the sun, dull above the horizon, and a pale disc without rays
-   float hk=smoothstep(.02,.35,uMed.y),d=length(vec2(qq)-uSunPx)/1.5,y=clamp(float(qq.y)/CY,0.,1.);c*=mix(vec3(1.),(mix(vec3(1.42,1.36,1.28),vec3(.74,.70,.78),smoothstep(-.1,1.05,y))+.35*exp(-d/80.)*(1.-uNight))*(.90+.20*bay(px.yx+3)),hk);if(uNight<.6&&d<8.6)c=mix(c,c*vec3(1.75,1.55,1.30),hk*(1.-uStorm));}
+  if(gInk&&MEDR+uMed.y>.3)gInk=false;c=medium(c,vec2(qq),gD);if(gD>19.&&uMed.y>.02){ // haze: brighter towards the sun, dull above the horizon, and a pale disc without rays
+   float hk=smoothstep(.02,.35,uMed.y),d=length(vec2(qq)-uSunPx)/1.5,y=clamp(float(qq.y)/CY,0.,1.);c*=mix(vec3(1.),(mix(vec3(1.42,1.36,1.28),vec3(.74,.70,.78),smoothstep(-.1,1.05,y))+.35*exp(-d/80.)*(1.-uNight))*(.90+.20*bay((px+ivec2(uPan)).yx+3)),hk);if(uNight<.6&&d<8.6)c=mix(c,c*vec3(1.75,1.55,1.30),hk*(1.-uStorm));}
   float gx=float(q.x),gy=float(q.y);vec3 rl=mix(vec3(.36,.42,.50),vec3(.115,.120,.185),uNight)+uAirS*2.+uNight*(vec3(.50,.25,.09)*smoothstep(190.,245.,gy)*.75+(vec3(.34,.16,.48)+uWK.rgb*uWK.w)*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.)*.75)+vec3(.9,.95,1.3)*uBolt;
-  if(uMed.x>.005&&uFall>.5){float sh=sheet(vec2(q)),wv=.35+1.3*vn(vec2(gx*.011-uT*.9,uT*.45)),r=0.;
+  if(MEDR>.005&&uFall>.5){float sh=sheet(vec2(q)),wv=.35+1.3*vn(vec2(gx*.011-uT*.9,uT*.45)),r=0.;
    // the middle: thin and faint, many. near: few, long and fast. Both stay in their column of whole points, so nothing blinks between two columns
    for(int k=0;k<2;k++){if(float(k)>=uDeps)break;float len=k==0?9.:30.,sl=uSlant*(k==0?1.:1.25)+.03,v=k==0?170.:430.,xx=gx+gy*sl+float(k)*37.;int cx=int(floor(xx));float h=hs(ivec2(cx,k*31+5)),cel=len*(k==0?5.:9.),y=gy-uT*v*(.88+.24*h)+h*900.,n=floor(y/cel),f=(y-n*cel)/(len*(.6+.4*h));if(f>1.)continue;
-     float d=(k==0?.26:.045)*uMed.x*(.25+uMed.x)*(k==0?(.4+.9*sh):1.)*wv;if(hs(ivec2(cx+int(n)*17,k+40))<d)r+=(k==0?.11:.15)*(1.+1.2*uNight)*(.35+.65*f);}
+     float d=(k==0?.26:.045)*MEDR*(.25+MEDR)*(k==0?(.4+.9*sh):1.)*wv;if(hs(ivec2(cx+int(n)*17,k+40))<d)r+=(k==0?.11:.15)*(1.+1.2*uNight)*(.35+.65*f);}
    // water that runs off the top of the frame, and off the leaves for a while after the rain
    c=mix(c,max(c,rl*.9+c*.3),min(r,.55));}
   if(uWet>.05&&uFall>.5){for(int k=0;k<2;k++){int w=k==0?19:27,cx=q.x/w;if(k==1&&q.x>255)break;float T=mix(.9,2.6,hs(ivec2(cx,71+k))),ph=uT/T+hs(ivec2(cx,72+k));float am=k==0?uWet*(.25+.75*min(uRain*2.,1.)):uWet*.55;if(hs(ivec2(cx,int(ph)+73))>am||q.x-cx*w!=3+int(hs(ivec2(cx,int(ph)*3))*float(w-6)))continue;float t=fract(ph)*T,y=(k==0?57.:110.+90.*hs(ivec2(cx,int(ph)+9)))+190.*t*t,l=1.+18.*t;if(gy<y&&gy>y-l)c=mix(c,max(c,rl),.55);}
    // splashes on the ledge outside and on the rail
-   int by=q.y<200?0:idAt(q+ivec2(0,1))==10?1:idAt(q+ivec2(0,2))==10?2:0;float ry=gy-(CY+67.);if(ry>3.6&&ry<=5.5)by=ry>4.6?1:2;if(by>0&&uRain>.03){float t=floor(uT*11.)+floor(gx/3.)*.37;if(hs(ivec2(q.x/2+int(t)*7,int(t)*13+by))<uRain*(by==1?.20:.07))c=mix(c,rl*1.25,.75);}}
+   int by=q.y<200?0:idAt(qp+ivec2(0,1))==10?1:idAt(qp+ivec2(0,2))==10?2:0;float ry=gy-(CY+67.);if(ry>3.6&&ry<=5.5)by=ry>4.6?1:2;if(by>0&&uRain>.03){float t=floor(uT*11.)+floor(gx/3.)*.37;if(hs(ivec2(q.x/2+int(t)*7,int(t)*13+by))<uRain*(by==1?.20:.07))c=mix(c,rl*1.25,.75);}}
   // the lit room in the pane. Both faces of the glass mirror it, so it is doubled; it only shows where the view is darker, and water breaks it up
   if(uGh>.01&&!dr){ivec2 g=q-ivec2(240,160)-uGhP;if(uWet>.05)g.x+=int(round((vn(vec2(q.x/3,q.y)*vec2(.5,.23))-.5)*7.*uWet));vec3 r=vec3(0);if(g.x>1&&g.y>0&&g.x<260&&g.y<112)r=texelFetch(uGho,g,0).rgb+texelFetch(uGho,g-ivec2(3,1),0).rgb*.5;
    vec2 m=max(abs(vec2(q-uGhP)-vec2(292.,229.))-vec2(40.,24.),0.);r+=(uScrC[0]+uScrC[1]+uScrC[2])*.15*exp(-length(m)/15.)*smoothstep(0.,5.,length(m));
    r*=uGh*(1.-.65*gs.g)/(1.+9.*dot(c,vec3(.3,.5,.2))*uExp);if(r.r>c.r*.7+.004/uExp){gInk=false;gLeaf=false;}c+=r;}
   // dust and old drops on the pane, lit by what stands behind them. Water hides them; they stay away from the name
   if(uDirt>.01){float ls=length(vec2(q)-uSunPx),lm=length(vec2(q)-uMoonPx),lb=length(vec2(q)-uBoltP.xy);vec3 k=uSunB*uDirt*exp(-ls/75.)*.055*(1.+.8*smoothstep(.45,.12,uSunD.y))*(1.-uNight)+vec3(.30,.34,.50)*uMoonK*uNight*exp(-lm/34.)*.085*uDirt+vec3(.5,.5,.62)*uBolt*exp(-lb/80.)*.30;
-   if(dot(k,vec3(1))>.004)c+=k*dirt(vec2(q))*((q.x<258&&q.y<100)?.0:1.);}
+   if(dot(k,vec3(1))>.004)c+=k*dirt(vec2(qp))*((q.x<258&&q.y<100)?.0:1.);}
   // the pane itself: a fine mist lifts the view a little, water gathers at its lower edge, and the beads
   if(uGlsOn>.5&&!dr){c=mix(c,rl*.62,gs.g*(.05+.07*smoothstep(225.,252.,gy)));}
   if(dr){if(gs.r<.5)c*=mix(.30,1.,gs.r*2.);else c=mix(c,max(c*1.25,rl*1.25+c*.35),(gs.r-.5)*2.*(gs.a<.3?.62:1.));gInk=false;}
   o=vec4(c,gInk?gLeaf?gWood?-3.:-2.:-1.:0.);return;}
 #else
- if(id==0)discard;
- vec3 alb=texelFetch(uGeo,q+ivec2(GX,GY),0).rgb;alb*=alb;vec4 nn=texelFetch(uGeo,q+ivec2(GX,GH+GY),0);vec3 n;n.xy=nn.xy*2.-1.;n.z=1.-abs(n.x)-abs(n.y);if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);
+ if(kind!=2)discard;}int id=idAt(q);
+ vec3 alb=texelFetch(uGeo,q+ivec2(GX,GY+gO*3*GH),0).rgb;alb*=alb;vec4 nn=texelFetch(uGeo,q+ivec2(GX,GH+GY+gO*3*GH),0);vec3 n;n.xy=nn.xy*2.-1.;n.z=1.-abs(n.x)-abs(n.y);if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);
  if(id==6&&length(vec2(q)-uBar.xy)<10.6){vec2 b=vec2(q)-uBar.xy;float r=length(b);alb=r>9.7?vec3(.20,.12,.05):vec3(.62,.53,.40);for(int i=0;i<5;i++){float a=(float(i)-2.)*.97;ivec2 e=ivec2(floor(b-vec2(sin(a),-cos(a))*6.9+vec2(2.5)));if(e.x<0||e.y<0||e.x>4||e.y>4)continue;int R5=0;
    if(i==0)R5=e.y==0?30:e.y==2?15:e.y==4?30:0;else if(i==1)R5=e.y==0||e.y==4?21:e.y==2?31:14;else if(i==2)R5=e.y==1?12:e.y==2?30:e.y==3?31:0;else if(i==3)R5=e.y==0?14:e.y==1?31:e.y==3?21:e.y==4?10:0;else R5=e.y==0?6:e.y==1?12:e.y==2?31:e.y==3?6:12;
    if(((R5>>(4-e.x))&1)==1)alb=i==0?vec3(.30,.20,.13):i==1?vec3(.62,.24,.03):i==2?vec3(.20,.17,.27):i==3?vec3(.07,.13,.33):vec3(.36,.07,.30);}
@@ -307,7 +352,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q=q0;bool ok=fals
    if(!op){if(e.y==(e.x==5?0:e.x==0||e.x==4?1:2))alb=vec3(.035,.012,.010);continue;}e.y+=e.x>3?1:0;
    int up=uCat.z>.7||two?-1:0,pu=2+int(round(uCat.w));if(e.y==up-1&&e.x>0&&e.x<5||e.y==3&&e.x>0&&e.x<5)alb=vec3(.035,.012,.010);
    if(e.y>=up&&e.y<=2&&!((e.y==up||e.y==2)&&(e.x==0||e.x==5))){o=vec4(itm(toLin(e.x==pu||e.x==pu+1&&two?vec3(.09,.06,.08):e.y==2?vec3(.243,.455,.282):vec3(.525,.937,.675))*mix(1.,.8,uNight)),-1.);return;}}}
- float iz=invZ(q);vec3 P=posAt(vec2(q),iz),V=normalize(EYE-P);float ang=bay(px)*6.283;bool news=false;float nsh=1.;
+ float iz=invZ(q);vec3 P=posAt(vec2(q),iz),V=normalize(EYE-P);float ang=bay(qs)*6.283;bool news=false;float nsh=1.;
 #if GX>99
  // the rings of the curtains slide on the rod: nine to each, spread over the width that the cloth has now
  if(q.y<22){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.5)*(2.855/F),e=clEd(2.42);bool l=w.x<e.x;float L=l?e.x-CLL:CLR-e.y,s=l?w.x-CLL:CLR-w.x;if(s>0.&&s<L&&abs(w.y-2.430)<.021&&abs(fract(s/L*9.)-.5)*L/9.<.0088){alb=vec3(.62,.42,.22)*(w.y>2.436?1.5:.8);n=normalize(vec3(0,.6,.8));}}
@@ -377,18 +422,22 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q=q0;bool ok=fals
  if(id==13&&P.y>.735&&P.y<.79&&abs(P.x-KB.x)<.24&&abs(P.z-KB.y)<.095){float d=abs(P.x-KB.x);c+=alb*vec3(.55,.42,1.5)*(uKb.y*exp(-pow((d-uKb.x)/.045,2.))*2.2+uKb.z*.55)+vec3(.05,.035,.14)*uKb.z;for(int i=0;i<4;i++)if(uKeys[i].w>0.&&abs(P.x-uKeys[i].x)<.0105&&abs(P.z-uKeys[i].y)<.0095)c*=uKeys[i].z;}
  if(uBtn.z>.5){ivec2 e=q-ivec2(uBtn.xy);float d=length(vec2(e));if(abs(e.x)<=1&&(e.y==0||e.y==1)){c=e.y==1?vec3(.10,.012,.012)/uExp:mix(vec3(.16,.022,.020),vec3(1.9,.16,.10),uBtn.w)/uExp;}else if(d<9.)c+=(alb+.02)*vec3(1.4,.10,.07)*uBtn.w*exp(-d/2.6)/uExp;}
   // the screen has a point of its own for each column (221 is its left edge), so no letter loses a stroke
- if(id==5){int y0=int(floor(CY+(EYE.y-1.197)*F*iz+.5));ivec2 st=ivec2(clamp(q.x-221,0,111),clamp(q.y-y0,0,61));vec4 s=texelFetch(uScr,st,0);if(s.a>.5){o=vec4(itm(min(toLin(s.rgb)*uScB,1.)*.93),-iz);return;}c=c*.8+toLin(s.rgb)*.9/uExp;}
+ if(id==5){int y0=int(floor(CY+(EYE.y-1.197)*F*iz+.5));ivec2 st=ivec2(clamp(q.x-221,0,111),clamp(q.y-y0,0,61));vec4 s=texelFetch(uScr,st,0);if(s.a>.5){o=vec4(itm(min(toLin(s.rgb)*uScB,1.)*.93),-iz-40.);return;}c=c*.8+toLin(s.rgb)*.9/uExp;}
  // above the window no light comes in: rail, curtains and wall sink into the dark together, so the frame of the sign-in page has a quiet top
 #if GY>0
  c*=mix(.03,1.,smoothstep(0.,74.,float(q.y)));
 #endif
- o=vec4(c*uExp,id==3?iz+10.:id==1?iz+20.:iz);
+ o=vec4(c*uExp,id==3?iz+10.:id==1?iz+20.:id==4||id==5||id==16?iz+40.:iz);
+#endif
+#endif
 #endif
 }`;
+// The room is three programs, each for one kind of thing: the wood (2), the cat (3), and all others (no number). With a fixed number the compiler drops what belongs to the others, so each is built in half the time
+export const room=k=>{const a='if(kind!=2)discard;}int id=idAt(q);',i=SCENE.indexOf(a);return SCENE.slice(0,i)+(k?`if(kind!=2||idAt(q)!=${k}){discard;return;}}const int id=${k};`:'if(kind!=2)discard;}int id=idAt(q);if(id==2||id==3){discard;return;}')+(k?SCENE.slice(i+a.length):SCENE.slice(i+a.length).replace(/\bid==[23]\b/g,'false').replace(/\bid!=[23]\b/g,'true'))};
 // Light in the air: a few steps along the ray with shadow tests.
 export const AIR=HEAD+COMMON+`uniform int uSteps;uniform float uDust,uShaft;uniform vec4 uFl;uniform vec2 uRayPx;uniform sampler2D uTree;out vec4 o;
 bool onCl(vec2 q){vec2 w=EYE.xy+vec2(q.x+.5-CX,CY-q.y-.5)*(2.855/F),e=clEd(w.y);return w.x<e.x&&w.x>CLL||w.x>e.y&&w.x<CLR;}
-void main(){ivec2 p2=ivec2(gl_FragCoord.xy);ivec2 q=p2*2+ivec2(uCrop);q=clamp(q,ivec2(-GX,-GY),ivec2(GW-GX-1,575));int id=idAt(q);float iz=invZ(q);if((id==0||iz<.351)&&onCl(vec2(q))){id=8;iz=.35;}float z=id==0?3.08:1./iz;vec3 E=posAt(vec2(q),1./z),d=E-EYE;float t0=clamp(.95/(-d.z),0.,1.);float J=float(((p2.x&3)*4+(p2.y&3)*7)%16)/16.;
+void main(){ivec2 p2=ivec2(gl_FragCoord.xy);ivec2 q=p2*2+ivec2(uCrop);q=clamp(q,ivec2(-GX,-GY),ivec2(GW-GX-1,575));ivec2 pn=ivec2(uCSh),g0=clamp(q+ivec2(uPar),ivec2(-GX,-GY),ivec2(GW-GX-1,575));int id=idAt(g0);float iz=invZ(g0);if((id==0||iz<.351)&&onCl(vec2(q+pn))){id=8;iz=.35;}float z=id==0?3.08:1./iz;vec3 E=posAt(vec2(g0),1./z),d=E-EYE;float t0=clamp(.95/(-d.z),0.,1.);float J=float(((p2.x&3)*4+(p2.y&3)*7)%16)/16.;
  vec3 a=vec3(0);float L=length(d)*(1.-t0),dt=L/float(uSteps);vec3 r=normalize(d);float cs=dot(r,uSunD);float ph=.22+2.6*pow(max(cs,0.),14.)+.55*pow(max(cs,0.),3.);
  for(int i=0;i<uSteps;i++){float k=(float(i)+J)/float(uSteps);vec3 P=EYE+d*mix(t0,1.,k);float dn=.75+.5*vn(vec2(P.x*3.+uT*.05,P.y*4.-uT*.03)+P.z*2.);
   if(uSunC.r+uSunC.b>.002){vec3 s=(uSunM*vec4(P,1)).xyz;if(all(greaterThan(s,vec3(0)))&&all(lessThan(s,vec3(1))))a+=uSunC*ph*dn*textureLod(uSunS,s,0.)*curtain(P,uSunD);}
@@ -397,17 +446,17 @@ void main(){ivec2 p2=ivec2(gl_FragCoord.xy);ivec2 q=p2*2+ivec2(uCrop);q=clamp(q,
  if(id==0)a*=.22;
  // Beams. Towards the sun the picture is searched for the frame, the wall and the curtains: they cut the light.
  // So does the crown of the tree, with the gaps that it shows.
- if(uSunC.r+uSunC.b>.002){vec2 dq=uRayPx-vec2(q);float l=length(dq),m=0.,w=0.;vec2 st=dq*min(1.,430./max(l,1.))/20.;for(int i=0;i<20;i++){vec2 s=vec2(q)+st*(float(i)+J);ivec2 k=ivec2(s);float e=1.-float(i)/40.;if(k.x<-GX||k.x>GW-GX-1||k.y>575||k.y<-GY){w+=e;continue;}int g=k.y<54?1:idAt(k);if(onCl(vec2(k))&&(g==0||invZ(k)<.351)){w+=e;continue;}if(g==0){ivec2 u=k-ivec2(uCrop);m+=e*(all(greaterThanEqual(u,ivec2(0)))&&u.x<int(uSize.x)&&u.y<int(uSize.y)&&texelFetch(uTree,u,0).a>.5?.10:1.);w+=e;}else if(g==8){m+=e*.10;w+=e;}else if(g==10||g==1)w+=e*(g==10&&k.y<270?4.5:.5);}m/=max(w,1.);
+ if(uSunC.r+uSunC.b>.002){vec2 dq=uRayPx-vec2(q);float l=length(dq),m=0.,w=0.;vec2 st=dq*min(1.,430./max(l,1.))/20.;for(int i=0;i<20;i++){vec2 s=vec2(q)+st*(float(i)+J);ivec2 k=ivec2(s)+pn;float e=1.-float(i)/40.;if(k.x<-GX||k.x>GW-GX-1||k.y>575||k.y<-GY){w+=e;continue;}int g=k.y<54?1:idAt(k);if(onCl(vec2(k))&&(g==0||invZ(k)<.351)){w+=e;continue;}if(g==0){ivec2 u=k-pn-ivec2(uCrop);m+=e*(all(greaterThanEqual(u,ivec2(0)))&&u.x<int(uSize.x)&&u.y<int(uSize.y)&&texelFetch(uTree,u,0).a>.5?.10:1.);w+=e;}else if(g==8){m+=e*.10;w+=e;}else if(g==10||g==1)w+=e*(g==10&&k.y<270?4.5:.5);}m/=max(w,1.);
   float zf=id==0?.10:id==10?.35:id==8?.55:clamp((z-.6)/1.6,.45,1.15);float low=smoothstep(.66,.16,uSunD.y);
   a+=uSunC*smoothstep(.02,.75,m)*mix(.62,.40,uNight)*(.35*exp(-l/90.)+.65*exp(-l/480.))*.085*zf*low*(1.-.6*uNight);}
  // Shafts: from the sun the ray to this point crosses the crown. Where the crown is open there, a shaft comes down; so each begins at a gap that one can see
- if(uShaft>.01){vec2 dq=vec2(q)-uRayPx;float l=length(dq);vec2 u=dq/max(l,1.);float g=0.,n=0.;for(int i=0;i<12;i++){vec2 s=uRayPx+u*(14.+float(i)*7.);if(length(s-uRayPx)>l)break;ivec2 k=ivec2(s),t=k-ivec2(uCrop);if(k.x<0||k.y<54||idAt(k)!=0||any(lessThan(t,ivec2(0)))||t.x>=int(uSize.x)||t.y>=int(uSize.y))continue;n+=1.;g+=1.-step(.5,texelFetch(uTree,t,0).a);}
+ if(uShaft>.01){vec2 dq=vec2(q)-uRayPx;float l=length(dq);vec2 u=dq/max(l,1.);float g=0.,n=0.;for(int i=0;i<12;i++){vec2 s=uRayPx+u*(14.+float(i)*7.);if(length(s-uRayPx)>l)break;ivec2 k=ivec2(s)+pn,t=k-pn-ivec2(uCrop);if(k.x<0||k.y<54||idAt(k)!=0||any(lessThan(t,ivec2(0)))||t.x>=int(uSize.x)||t.y>=int(uSize.y))continue;n+=1.;g+=1.-step(.5,texelFetch(uTree,t,0).a);}
   float e=n>2.?smoothstep(.34,.62,g/n):0.;a+=uSunC*e*uShaft*.070*smoothstep(60.,150.,l)*exp(-l/330.)*smoothstep(345.,270.,float(q.x))*smoothstep(.45,.75,u.y)*(id==0?.55:1.);}
  a*=uDust;
  // the panel stays dark: the light in front of it is one soft patch
- if(id==4||id==5){vec2 g=vec2(q)-vec2(320.,226.);a*=.14+.62*exp(-dot(g,g)/420.);}
+ if(id==4||id==5){vec2 g=vec2(g0)-vec2(320.,226.);a*=.14+.62*exp(-dot(g,g)/420.);}
  // The lens: a soft glow, a short streak and two very faint soft ghosts on the line through the middle. Leaves, bars and walls before the sun cut it by the part they cover
- if(uFl.x>.01){float v=0.;for(int i=0;i<9;i++){float t=float(i)*2.4;vec2 s=uRayPx+vec2(cos(t),sin(t))*sqrt(float(i))*2.7;ivec2 k=ivec2(s),e=k-ivec2(uCrop);if(k.x<-GX||k.y<-GY||k.x>GW-GX-1||k.y>575||idAt(k)!=0)continue;if(all(greaterThanEqual(e,ivec2(0)))&&e.x<int(uSize.x)&&e.y<int(uSize.y)&&texelFetch(uTree,e,0).a>.5)continue;v+=1./9.;}
+ if(uFl.x>.01){float v=0.;for(int i=0;i<9;i++){float t=float(i)*2.4;vec2 s=uRayPx+vec2(cos(t),sin(t))*sqrt(float(i))*2.7;ivec2 k=ivec2(s)+pn,e=k-pn-ivec2(uCrop);if(k.x<-GX||k.y<-GY||k.x>GW-GX-1||k.y>575||idAt(k)!=0)continue;if(all(greaterThanEqual(e,ivec2(0)))&&e.x<int(uSize.x)&&e.y<int(uSize.y)&&texelFetch(uTree,e,0).a>.5)continue;v+=1./9.;}
   if(v>.02&&q.x<505&&q.y<300){vec2 c=vec2(306.,158.)+uFl.zw,D=c-uRayPx,p=vec2(q)-uRayPx;float l=length(p);vec3 sc=uSunC*pow(max(dot(uSunC,vec3(.33)),1e-3),-.65);vec3 f=sc*(exp(-l/24.)*.050+exp(-abs(p.y+p.x*.05)/1.6)*exp(-abs(p.x)/60.)*.045);
    float g1=length(vec2(q)-c+D*.42),g2=length(vec2(q)-c-D*.06);
    f+=dot(sc,vec3(.33))*mix(28.,13.,uNight)*(vec3(.95,.42,.36)*exp(-g1*g1/40.)*.0022+vec3(.55,.34,.90)*exp(-g2*g2/14.)*.0030);
@@ -454,21 +503,24 @@ void main(){ivec2 P=ivec2(gl_FragCoord.xy);vec2 p=vec2(P);vec4 r=vec4(.5,0,0,0);
  for(int i=0;i<4;i++)if(uRun[i].z>.3){int n=int(clamp(uRun[i].z+.5,2.,4.));bead(P-ivec2(uRun[i].xy)+n/2,n,r);}
  o=r;}`;
 export const BOX=HEAD+`uniform sampler2D uTex;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uTex,0)-1;o=.25*(texelFetch(uTex,p,0)+texelFetch(uTex,min(p+ivec2(1,0),m),0)+texelFetch(uTex,min(p+ivec2(0,1),m),0)+texelFetch(uTex,min(p+1,m),0));}`;
+// before the room is there: only the place of the lamp and the tail, which stays free for the still
+export const LAMPM=`#version 300 es
+precision highp float;out vec4 o;void main(){o=vec4(0,0,0,-9);}`;
 export const LAMPV=HEAD+COMMON+`layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aK;out vec3 vP,vN;flat out float vK;
-void main(){vP=aP;vN=aN;vK=aK;float z=EYE.z-aP.z;vec2 q=vec2(CX+(aP.x-EYE.x)/z*F,CY-(aP.y-EYE.y)/z*F)-uCrop-round(uPar*((1./z-.42)*9.));gl_Position=vec4(q/uSize*2.-1.,1.-1./z,1.);}`;
+void main(){vP=aP;vN=aN;vK=aK;float z=EYE.z-aP.z;vec2 q=vec2(CX+(aP.x-EYE.x)/z*F,CY-(aP.y-EYE.y)/z*F)-uCrop-uPar;gl_Position=vec4(q/uSize*2.-1.,1.-1./z,1.);}`;
 export const LAMPF=HEAD+COMMON+`uniform vec3 uSky[3];uniform vec3 uGlow,uMet,uScrC[3];in vec3 vP,vN;flat in float vK;out vec4 o;
-void main(){ivec2 px=ivec2(gl_FragCoord.xy),q=px+ivec2(uCrop)+ivec2(round(uPar*((1./(EYE.z-vP.z)-.42)*9.)));if(q.x>=-GX&&q.x<GW-GX&&q.y>=-GY&&q.y<576&&idAt(q)!=0&&invZ(q)>1./(EYE.z-vP.z)+.006)discard;
- if(vK>2.5){vec3 V=normalize(EYE-vP),n=normalize(vN);float ang=bay(px)*6.283,nv=1.-max(dot(n,V),0.);vec3 alb=vK>4.5?vec3(.80,.68,.56):mix(vec3(.64,.28,.10),vec3(.37,.13,.042),(vK-3.)*.8);
+void main(){ivec2 px=ivec2(gl_FragCoord.xy),q=px+ivec2(uCrop)+ivec2(uPar);if(q.x>=-GX&&q.x<GW-GX&&q.y>=-GY&&q.y<576&&idAt(q)!=0&&invZ(q)>1./(EYE.z-vP.z)+.006)discard;
+ if(vK>2.5){vec3 V=normalize(EYE-vP),n=normalize(vN);float ang=bay(px+ivec2(uPan+uPar))*6.283,nv=1.-max(dot(n,V),0.);vec3 alb=vK>4.5?vec3(.80,.68,.56):mix(vec3(.64,.28,.10),vec3(.37,.13,.042),(vK-3.)*.8);
   vec3 irr=((uSky[0]*max(.25-.75*n.x,0.)+uSky[1]*max(.25+.75*n.x,0.))*.26+uSky[2]*(.12+.20*max(n.y,0.)))*(.55+.45*n.y);float low=dot(uSunC,vec3(.33))*(1.-uNight),f=max(dot(n,normalize(vec3(-.25,.35,1.))),0.);irr+=(uLampC*.16+uSky[2]*.10+vec3(.20,.21,.42)*(.10+.42*low))*f;
   float nl=dot(n,uSunD),v=sunVis(vP+uSunD*.024,ang)*curtain(vP,uSunD);irr+=uSunC*v*(max(pow(max(nl,0.),.68),max(nl+.25,0.)/1.25)+2.*halo(n,V,uSunD));
   vec3 d=uLampP-vP;d=normalize(d);float ll=(dot(n,d)+.2)/1.2;if(ll>0.)irr+=uLampC*lampPro(vP)*lampVis(vP+n*.022,ang)*(ll+.85*halo(n,V,d));irr+=vec3(.10,.95,.34)*uGlow.z*0.;
   o=vec4(alb*irr*uExp,1./(EYE.z-vP.z)+10.);return;}
  // the lamp. Metal has no colour of its own light: it shows the sky, the desk and the lights, in its own tint
- vec3 V=normalize(EYE-vP),n=normalize(vN);bool bar=vK<.1,shd=vK>.9&&vK<1.6,ins=shd&&dot(n,V)<-.08&&dot(vP-uLampP,uLampD)>-.04;if(!bar&&dot(n,V)<0.)n=-n;float ang=bay(px)*6.283,g=dot(vP-uLampP,uLampD),v=sunVis(vP+uSunD*.03,ang)*curtain(vP,uSunD);
+ vec3 V=normalize(EYE-vP),n=normalize(vN);bool bar=vK<.1,shd=vK>.9&&vK<1.6,ins=shd&&dot(n,V)<-.08&&dot(vP-uLampP,uLampD)>-.04;if(!bar&&dot(n,V)<0.)n=-n;float ang=bay(px+ivec2(uPan+uPar))*6.283,g=dot(vP-uLampP,uLampD),v=sunVis(vP+uSunD*.03,ang)*curtain(vP,uSunD);
  vec3 F0=vK>.22&&vK<.35?vec3(.66,.63,.58):uMet;float ls=1.-smoothstep(.10,.50,uSunD.y),sd=mix(.62,.15,ls*(1.-uNight));vec3 s0=mix(uSky[0],vec3(dot(uSky[0],vec3(.35,.5,.15))),sd),s1=mix(uSky[1],vec3(dot(uSky[1],vec3(.35,.5,.15))),sd),s2=mix(uSky[2],vec3(dot(uSky[2],vec3(.35,.5,.15))),sd);float day=mix(mix(.36,1.25,ls),1.,uNight);s0*=day;s1*=day;s2*=day;vec3 sky=s0+s1,wood=vec3(.50,.25,.115)*(uLampC*.62*exp(-3.*length(vP.xz-vec2(.55,.60)))+uSunC*.05+sky*.16+s2*.10),room=sky*.045+s2*.10+vec3(.014,.011,.013);
- if(vK>1.6){o=vec4((uGlow*vec3(5.,3.2,1.5)+vec3(.10,.09,.08)*sky)*uExp,1./(EYE.z-vP.z));return;}
- if(vK>.35&&vK<.5){o=vec4(vec3(.030,.024,.030)*(sky+uSunC*v+uLampC*.1)*uExp,1./(EYE.z-vP.z));return;}
- if(ins){float w=smoothstep(-.10,.04,g);o=vec4((vec3(.80,.76,.68)*(sky*.10+uSky[2]*.10+uSunC*.05+vec3(.004,.004,.008))+uGlow*vec3(1.9,1.25,.62)*(1.5-.5*w))*uExp,1./(EYE.z-vP.z));return;}
+ if(vK>1.6){o=vec4((uGlow*vec3(5.,3.2,1.5)+vec3(.10,.09,.08)*sky)*uExp,1./(EYE.z-vP.z)+60.);return;}
+ if(vK>.35&&vK<.5){o=vec4(vec3(.030,.024,.030)*(sky+uSunC*v+uLampC*.1)*uExp,1./(EYE.z-vP.z)+60.);return;}
+ if(ins){float w=smoothstep(-.10,.04,g);o=vec4((vec3(.80,.76,.68)*(sky*.10+uSky[2]*.10+uSunC*.05+vec3(.004,.004,.008))+uGlow*vec3(1.9,1.25,.62)*(1.5-.5*w))*uExp,1./(EYE.z-vP.z)+60.);return;}
  vec3 c;if(bar){ // a thin bar: over its round side it sees everything around it
   vec3 h=normalize(uSunD+V),l=normalize(vec3(.35,.76,.50)-vP),k=normalize(l+V);float s=dot(n,h),t=dot(n,k);
   c=F0*(sky*.15+s2*.12+room+wood*.45+uSunC*v*(.035*sqrt(max(1.-dot(n,uSunD)*dot(n,uSunD),0.))+.50*pow(max(1.-s*s,0.),22.))+uLampC*.10*pow(max(1.-t*t,0.),6.));c*=mix(vec3(1.),vec3(1.10,1.60,1.25),ls*(1.-uNight));c+=vec3(.80,.52,.26)*ls*(1.-uNight)*(sky*.30+uSunC*.16)*step(1.5,vK*20.);}
@@ -477,7 +529,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q=px+ivec2(uCrop)+ivec2(round(uPar*(
    +(uScrC[0]+uScrC[1]+uScrC[2])*.10*smoothstep(.2,.95,dot(r,normalize(vec3(-.16,1.02,.42)-vP)))+uSunC*v*(.9*pow(nh,26.)+.05*max(dot(n,uSunD),0.)))+mix(F0,vec3(1),.35)*(sky*.35+uSunC*v*(.30+1.3*ls*(1.-uNight))*smoothstep(-.8,.2,dot(n,uSunD)))*rim;c*=mix(vec3(1.),vec3(.58,.76,1.25),ls*(1.-uNight)*smoothstep(-.15,.45,n.z)*(shd||vK<.22?1.:0.));
   if(vK>.27&&vK<.35)c*=.80+.40*step(.5,fract(vP.y*52.));
   if(shd){c+=uGlow*vec3(1.6,.80,.28)*smoothstep(.030,.037,g);if(vK>1.3){vec3 a=vP-uLampP-uLampD*g;float q=atan(a.z,a.x)*3.2;c+=uGlow*vec3(1.8,1.05,.45)*step(.35,sin(q))*(1.-smoothstep(-.156,-.152,g))*step(-.1655,g);}}}
- o=vec4(c*uExp,1./(EYE.z-vP.z));}`;
+ o=vec4(c*uExp,1./(EYE.z-vP.z)+60.);}`;
 // Stars. Real places, turned by the sidereal time; a stereographic view to the south keeps the shapes of the constellations. The window shows about 38 degrees above the sea.
 export const STARV=HEAD+COMMON+`layout(location=0) in vec2 aS;layout(location=1) in vec2 aM;uniform float uLst,uArc,uStill;uniform int uSeg;out vec3 vC;flat out float vS;
 void main(){float dec=aS.y*PI-PI*.5,mag=aM.x*255./40.-2.,bv=aM.y*255./80.-.5,u=0.;if(uSeg>0)u=float((gl_VertexID+1)/2)/float(uSeg);float H=uLst-aS.x*2.*PI-uArc*u,la=1.29*PI/180.;
@@ -529,7 +581,7 @@ void main(){bool leaf=vU.x>=0.;float a,b=0.,far=uI>0&&uI!=6?1.:0.;if(leaf){vec4 
 const TONES=`uniform vec3 uRamp[6],uBark[4],uGlow[3],uPale,uFar;uniform float uFarK;vec3 leafC(float a,float b){return b>.30?uGlow[b>.66?2:b>.46?1:0]:uRamp[int(clamp(floor(a),0.,5.))];}
 `;
 export const TREER=HEAD+COMMON+TONES+`uniform sampler2D uHi;uniform vec3 uGlint;out vec4 o;
-void main(){ivec2 q=ivec2(gl_FragCoord.xy)+ivec2(uCrop)+ivec2(round(uPar*-3.4))-ivec2(140,50);o=vec4(0);if(q.x<1||q.y<1||q.x>=341||q.y>=217)return;
+void main(){ivec2 q=ivec2(gl_FragCoord.xy)+ivec2(uCrop)+ivec2(uPar)-ivec2(140,50);o=vec4(0);if(q.x<1||q.y<1||q.x>=341||q.y>=217)return;
  // how much of the pixel is tree, and what most of it is
  float n=0.,bark=0.,far=0.;for(int y=0;y<3;y++)for(int x=0;x<3;x++){vec4 k=texelFetch(uHi,q*3+ivec2(x,y),0);if(k.a<.5)continue;n+=1.;if(k.b>.4)bark+=1.;if(fract(k.b*2.)>.25)far+=1.;}
  // the masses are calm: their tone comes from the neighbours too. The single leaves come after this, one by one
@@ -551,7 +603,7 @@ void main(){float sd=fract(aK.y*(17.3+float(gl_VertexID)*7.1)),s2=fract(sd*91.7)
  float mo=min(L.z*2.4,1.)*exp(-length(q-uMoonPx)/27.)*uNight*smoothstep(.02,.12,uWs);a+=8.*mo;float lw=smoothstep(.45,.15,uSunD.y)*(1.-uNight);if(L.x*max(dot(n,uSunD),0.)*lw*uWs>.10&&s2>.70&&uI==0)b=max(b,.52);if(m.y>.34&&s4<.4)b*=.2;
  float d=abs(a-m.x);bool glow=b>.34;// not every leaf: a leaf shows best with a calm neighbour
  if(!flip&&s3>(glow?.55:mo>.2?.5:m.x<1.2?.06:m.x>2.4?.44:.30))return;if(!glow&&m.y<.34&&d<.6&&!(flip&&s2>.80))return;vec3 c=leafC(a,b);if(flip&&s2>.80&&m.x>1.4)c=uPale;
- vC=itm(toLin(c));vM=int(s2*11.99);vec2 k=floor(q-uCrop+uPar*3.4)+mv;gl_Position=vec4((k+.5)/uSize*2.-1.,1.-2./z,1.);}`;
+ vC=itm(toLin(c));vM=int(s2*11.99);vec2 k=floor(q-uCrop-uPar)+mv;gl_Position=vec4((k+.5)/uSize*2.-1.,1.-2./z,1.);}`;
 export const LEAFF=`#version 300 es
 precision highp float;precision highp int;flat in vec3 vC;flat in int vM;out vec4 o;
 // twelve leaves, five by five points, the lowest bit at the upper left
@@ -574,11 +626,11 @@ precision lowp float;void main(){}`;
 export const DUSTV=HEAD+COMMON+`uniform vec4 uPtr;uniform float uSwish;uniform vec3 uAirW;out vec4 vC;flat out float vR;
 float r1(int i,int k){return hs(ivec2(i*7+k*131,k*17+i));}
 void main(){int i=gl_VertexID;float big=r1(i,9);vec3 b=vec3(r1(i,1),r1(i,2),r1(i,3)),s=vec3(r1(i,4),r1(i,5),r1(i,6))-.5;float t=uT;vec3 P;P.x=-1.15+2.3*fract(b.x+t*.0050*s.x);P.y=.76+1.05*fract(b.y+t*(.0035*s.y-.0022));P.z=.02+1.75*b.z;float bg=r1(i,9);if(bg>.90)P.z=1.0+.75*b.z;P+=vec3(sin(t*(.13+.2*b.y)+b.x*40.),sin(t*(.11+.17*b.z)+b.y*40.),0.)*.018;
- float z=EYE.z-P.z;vec2 q=vec2(CX+(P.x-EYE.x)/z*F,CY-(P.y-EYE.y)/z*F)-uCrop;vec2 d=q-uPtr.xy;q+=uPtr.zw*exp(-dot(d,d)/1100.)*(.5+b.x);d=q+uCrop-vec2(400.,305.);{vec2 e=q+uCrop-vec2(330.,250.);q+=vec2(sign(e.x)*7.,-15.)*uAirW.x*exp(-dot(e,e)/9000.)*(.4+b.z+.5*sin(t*13.+b.x*40.));q+=vec2(46.,-6.)*uAirW.y*(.3+b.y);}q+=(vec2(5.,-7.)*sin(b.x*9.+t*1.5)+vec2(-d.y,d.x)*.22)*uSwish*exp(-dot(d,d)/2600.);q+=vec2(9.*sin(b.y*20.+t*.9),-5.*cos(b.x*17.+t*.7))*uAirW.z*(.4+b.z);
+ float z=EYE.z-P.z;vec2 q=vec2(CX+(P.x-EYE.x)/z*F,CY-(P.y-EYE.y)/z*F)-uCrop,sh=uPar/z;q-=sh;vec2 d=q-uPtr.xy;q+=uPtr.zw*exp(-dot(d,d)/1100.)*(.5+b.x);d=q+uCrop-vec2(400.,305.);{vec2 e=q+uCrop-vec2(330.,250.);q+=vec2(sign(e.x)*7.,-15.)*uAirW.x*exp(-dot(e,e)/9000.)*(.4+b.z+.5*sin(t*13.+b.x*40.));q+=vec2(46.,-6.)*uAirW.y*(.3+b.y);}q+=(vec2(5.,-7.)*sin(b.x*9.+t*1.5)+vec2(-d.y,d.x)*.22)*uSwish*exp(-dot(d,d)/2600.);q+=vec2(9.*sin(b.y*20.+t*.9),-5.*cos(b.x*17.+t*.7))*uAirW.z*(.4+b.z);
  float sun=0.;vec3 w=(uSunM*vec4(P,1)).xyz;if(all(greaterThan(w,vec3(0)))&&all(lessThan(w,vec3(1)))){float a=textureLod(uSunS,w,0.),b=0.;for(int k=0;k<4;k++)b+=textureLod(uSunS,w+vec3(k<2?float(k*2-1)*.012:0.,k<2?0.:float(k*2-5)*.012,0.),0.)*.25;sun=a*(1.+2.2*(1.-b))*curtain(P,uSunD);}vec4 c=uLampM*vec4(P,1);vec3 l=c.xyz/max(c.w,.01)*.5+.5;float lv=c.w>0.?textureLod(uLampS,l,0.)*min(lampPro(P),2.5):0.;{float e=dot(normalize(P-uLampP),uLampD);lv*=1.+1.6*smoothstep(.60,.66,e)*smoothstep(.80,.70,e);}
  float cs=max(dot(normalize(P-EYE),uSunD),0.);float tw=.55+.45*sin(t*(.4+b.z)+b.x*50.);bool nr=big>.90;vR=nr?3.:big>.80?2.:1.;float amp=(nr?.34:vR>1.?.42:.95)*tw;vC=vec4((uSunC*sun*(.45+1.9*pow(cs,6.))+uLampC*lv*.32)*amp*uExp,1);
- ivec2 g=ivec2(q+uCrop);if(idAt(clamp(g,ivec2(-GX,-GY),ivec2(GW-GX-1,575)))==0)vC.rgb*=g.x<258&&g.y<104?0.:max(uNight*step(.02,lv),.55*smoothstep(.45,.15,uSunD.y)*(1.-uNight));if(g.x>=-GX&&g.x<GW-GX&&g.y>=-GY&&g.y<576&&idAt(g)!=0&&invZ(g)>1./z)vC=vec4(0);gl_Position=vec4((floor(q)+(vR==2.?vec2(0):vec2(.5)))/uSize*2.-1.,0,dot(vC.rgb,vec3(1))<.002?0.:1.);if(dot(vC.rgb,vec3(1))<.002)gl_Position=vec4(9,9,9,1);gl_PointSize=vR;}`;
-export const DUSTF=HEAD+`in vec4 vC;flat in float vR;out vec4 o;void main(){vec2 p=abs(gl_PointCoord-.5);float k=1.;if(vR>2.)k=max(p.x,p.y)<.2?1.:min(p.x,p.y)<.2?.55:.18;o=vec4(vC.rgb*k,0);}`;
+ ivec2 g=ivec2(q+uCrop+round(sh));if(idAt(clamp(g,ivec2(-GX,-GY),ivec2(GW-GX-1,575)))==0)vC.rgb*=g.x<258&&g.y<104?0.:max(uNight*step(.02,lv),.55*smoothstep(.45,.15,uSunD.y)*(1.-uNight));if(g.x>=-GX&&g.x<GW-GX&&g.y>=-GY&&g.y<576&&idAt(g)!=0&&invZ(g)>1./z)vC=vec4(0);gl_Position=vec4((floor(q)+(vR==2.?vec2(0):vec2(.5)))/uSize*2.-1.,0,dot(vC.rgb,vec3(1))<.002?0.:1.);if(dot(vC.rgb,vec3(1))<.002)gl_Position=vec4(9,9,9,1);gl_PointSize=vR;}`;
+export const DUSTF=HEAD+`in vec4 vC;flat in float vR;uniform float uIn;out vec4 o;void main(){vec2 p=abs(gl_PointCoord-.5);float k=uIn;if(vR>2.)k*=max(p.x,p.y)<.2?1.:min(p.x,p.y)<.2?.55:.18;o=vec4(vC.rgb*k,0);}`;
 // The glass of kopi, traced for each pixel: wall, rim, heavy base, coffee over milk, the surface, the handle and the spoon. uBk holds the picture behind it, which the glass shows upside down
 export const MUGF=HEAD+COMMON+`uniform sampler2D uBk,uMilk,uSurf;uniform vec3 uSky[3],uScrC[3];uniform float uBolt,uGlint;uniform vec2 uGlP;out vec4 o;const vec2 B0=vec2(${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[0]-40)},${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[1]-47)}),BS=vec2(80.,56.);
 vec3 bg(vec2 q){return textureLod(uBk,clamp((q-B0)/BS,.01,.99),0.).rgb/uExp;}
@@ -597,7 +649,7 @@ vec3 env(vec3 p,vec3 r){vec3 c=La*.10+uLampC*.02;if(r.z<-.02){vec3 w=p+MG+r*((p.
 vec4 top_(vec3 O,vec3 d){float h=ML+surf(vec2(0));vec3 pl=O+d*((h-O.y)/d.y);h=ML+surf(pl.xz);pl=O+d*((h-O.y)/d.y);float r=length(pl.xz),Rl=mR(ML)-.0036;if(r>Rl)return vec4(0);
  vec3 al=kopi(textureLod(uMilk,vec2(pl.x/.0790+.5,.97),0.).r);al=mix(al,vec3(.72,.42,.10),.92*smoothstep(.74,.90,r/Rl)+.12*smoothstep(.45,.7,vn(pl.xz*230.)));float e=.0036;vec3 n=normalize(vec3(surf(pl.xz-vec2(e,0))-surf(pl.xz+vec2(e,0)),2.*e,surf(pl.xz-vec2(0,e))-surf(pl.xz+vec2(0,e))));
  vec3 rf=reflect(d,n);float fr=.04+.96*pow(1.-max(dot(n,-d),0.),5.);return vec4(al*mix(soak(La+Ls*1.6*max(dot(n,uSunD),0.)+Ll*.8),La+Ls+Ll*.8,.06)*(1.-fr)+env(pl,rf)*fr*.28*(1.-.8*(1.-uNight)*uNoon),1.);}
-void main(){vec2 q=floor(gl_FragCoord.xy)+uCrop+.5;vec3 O=EYE-MG,d=normalize(vec3((q.x-CX)/F,(CY-q.y)/F,-1.));vec3 P0=MG+vec3(0,.060,0);
+void main(){vec2 q=floor(gl_FragCoord.xy)+uCrop+uPar+.5;vec3 O=EYE-MG,d=normalize(vec3((q.x-CX)/F,(CY-q.y)/F,-1.));vec3 P0=MG+vec3(0,.060,0);
  float sv=dot(uSunC,vec3(1))>.0005?textureLod(uSunS,(uSunM*vec4(P0+uSunD*.07,1)).xyz,0.)*curtain(P0,uSunD)*glassSun(P0):0.;dl=normalize(uLampP-P0);Ls=uSunC*sv;Ll=uLampC*lampPro(P0+dl*.05)*lampVis(P0+dl*.07,1.)+uLampC*.05;La=(uSky[0]+uSky[1])*.30+uSky[2]*.28+uLampC*.05+vec3(.012,.011,.018);
  vec3 V=-d;vec2 Vh=normalize(V.xz);bool hit=false;vec3 c=vec3(0);
  float a=M0,b=M1/MH,A=dot(d.xz,d.xz)-b*b*d.y*d.y,Bq=dot(O.xz,d.xz)-b*d.y*(a+b*O.y),C=dot(O.xz,O.xz)-(a+b*O.y)*(a+b*O.y),D=Bq*Bq-A*C;float tw=D>0.?(-Bq-sqrt(D))/A:-1.;vec3 p=O+d*tw;float tt=(MH-O.y)/d.y;vec3 pt=O+d*tt;float rt=length(pt.xz),Ro=mR(MH),Ri=Ro-.0038;
@@ -632,16 +684,16 @@ void main(){vec2 q=floor(gl_FragCoord.xy)+uCrop+.5;vec3 O=EYE-MG,d=normalize(vec
  c.b=mix(c.b,min(c.b,max(c.g*.94,c.r*.30)),smoothstep(.95,1.25,c.r/max(c.g,1e-4)));c.g=max(c.g,c.r*.40);
  o=vec4(c*uExp,body>.5?2.:.4184);}`; // 2: kopi, over which FINAL lays less of the haze and the glare
 // Steam: two thin wisps that leave the coffee, curl, spread and are gone after one and a half heights of the glass. In front light nearly nothing is seen of them, against a low sun or by lamp more. The spoon stays free
-export const STEAM=HEAD+COMMON+`uniform vec3 uSky[3];uniform vec2 uMug;uniform float uPuff;uniform vec3 uBend;out vec4 o;
-void main(){vec2 q=gl_FragCoord.xy;vec2 m=uMug-uCrop;float h=m.y+3.-q.y,H=44.+20.*uPuff;if(h<0.||h>H)discard;float k=h/H,a=0.;
+export const STEAM=HEAD+COMMON+`uniform vec3 uSky[3];uniform vec2 uMug;uniform float uPuff,uIn;uniform vec3 uBend;out vec4 o;
+void main(){vec2 q=gl_FragCoord.xy;vec2 m=uMug-uCrop-uPar;float h=m.y+3.-q.y,H=44.+20.*uPuff;if(h<0.||h>H)discard;float k=h/H,a=0.;
  float drift=7.*(vn(vec2(uT*.16,3.))-.42)*k*k+4.*k*k+uBend.x*k*(1.+k)+uBend.y*sin(k*7.-uBend.z)*(1.-k)*3.;
  for(int i=0;i<2;i++){float s=float(i),c=(i==0?-3.2:1.4)*(1.-.35*k)+drift+(vn(vec2(h*.075-uT*.62,s*9.+uT*.07))-.5)*(1.5+15.*k)+(vn(vec2(h*.21-uT*1.1,s*5.+20.))-.5)*5.*k,w=1.15+4.2*k*k+2.*k,x=(q.x-m.x-c)/w;
   a+=exp(-x*x)*(.30+.70*smoothstep(.22,.70,vn(vec2(h*.060-uT*.50,s*13.+4.))))*(i==0?1.:.75)/(1.+1.1*k);}
  float d=a*smoothstep(0.,.10,k)*pow(1.-k,1.25)*(1.+1.1*uPuff);if(d<.012)discard;
  // the spoon
- {vec3 A=MG+uSpA,B=MG+uSpB;float za=EYE.z-A.z,zb=EYE.z-B.z;vec2 u=vec2(CX+(A.x-EYE.x)/za*F,CY-(A.y-EYE.y)/za*F),b=vec2(CX+(B.x-EYE.x)/zb*F,CY-(B.y-EYE.y)/zb*F)-u,w=q+uCrop-u;d*=smoothstep(.6,2.6,length(w-b*clamp(dot(w,b)/dot(b,b),0.,1.)));}
+ {vec3 A=MG+uSpA,B=MG+uSpB;float za=EYE.z-A.z,zb=EYE.z-B.z;vec2 u=vec2(CX+(A.x-EYE.x)/za*F,CY-(A.y-EYE.y)/za*F),b=vec2(CX+(B.x-EYE.x)/zb*F,CY-(B.y-EYE.y)/zb*F)-u,w=q+uCrop+uPar-u;d*=smoothstep(.6,2.6,length(w-b*clamp(dot(w,b)/dot(b,b),0.,1.)));}
  float see=mix(.30,1.,max(uNight,smoothstep(.36,.18,uSunD.y)));
- vec3 P=vec3(MG.x,.88+h/F*2.39,MG.z);float v=sunVis(P,0.)*curtain(P,uSunD);vec3 c=mix(uSunC,vec3(dot(uSunC,vec3(.4))),.45)*v*.42+(uSky[0]*.5+uSky[1]*.4)*.55+uLampC*.10;float al=min(d*.62*see,.7);if(idAt(ivec2(q+uCrop))!=0&&invZ(ivec2(q+uCrop))>.435)al=0.;o=vec4(c*uExp*al,al*.55);}`;
+ vec3 P=vec3(MG.x,.88+h/F*2.39,MG.z);float v=sunVis(P,0.)*curtain(P,uSunD);vec3 c=mix(uSunC,vec3(dot(uSunC,vec3(.4))),.45)*v*.42+(uSky[0]*.5+uSky[1]*.4)*.55+uLampC*.10;float al=min(d*.62*see,.7);if(idAt(ivec2(q+uCrop+uPar))!=0&&invZ(ivec2(q+uCrop+uPar))>.435)al=0.;al*=uIn;o=vec4(c*uExp*al,al*.55);}`;
 export const DOWN=HEAD+`uniform sampler2D uTex;uniform vec2 uPx;uniform float uTh;out vec4 o;void main(){vec2 u=gl_FragCoord.xy*uPx;vec3 c=vec3(0);for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec3 s=textureLod(uTex,u+(vec2(x,y)-.5)*uPx*.5,0.).rgb;s=min(s,vec3(14));float l=max(s.r,max(s.g,s.b));c+=s*(uTh>0.?smoothstep(uTh,uTh*3.,l):1.);}o=vec4(c/16.,1);}`;
 export const UP=HEAD+`uniform sampler2D uTex,uAdd;uniform vec2 uPx;uniform float uK;out vec4 o;void main(){vec2 u=gl_FragCoord.xy*uPx;vec3 c=vec3(0);vec2 e=1./vec2(textureSize(uTex,0));for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=textureLod(uTex,u+vec2(x,y)*e,0.).rgb*float((2-abs(x))*(2-abs(y)));o=vec4(c/16.*uK+textureLod(uAdd,u,0.).rgb,1);}`;
 export const LUT=HEAD+`uniform vec3 uPal[52];uniform int uN;out vec4 o;
@@ -667,7 +719,7 @@ export const FINAL=HEAD+`
 #else
 #define VIG .55
 #endif
-uniform sampler2D uHdr,uAir,uBloom,uLut;uniform vec3 uPal[52];uniform vec2 uSize;uniform vec4 uName;uniform float uNameK,uRev,uPix,uNight;uniform vec3 uFade,uBg;uniform vec3 uLeafP[41],uShade;out vec4 o;
+uniform sampler2D uHdr,uAir,uBloom,uLut,uBase;uniform vec2 uShift[28],uMg;uniform vec4 uLag;uniform vec3 uPal[52];uniform vec2 uSize,uPan;uniform vec4 uName;uniform float uNameK,uRev,uPix,uNight,uIn;uniform vec2 uLate;uniform vec3 uFade,uBg;uniform vec3 uLeafP[41],uShade;out vec4 o;
 #ifdef TABLE
 uniform sampler2D uTh;
 #define TH(p) texelFetch(uTh,(p)%textureSize(uTh,0),0).r
@@ -678,9 +730,18 @@ uniform sampler2D uTh;
 vec3 tm(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lab(vec3 c){c=pow(c,vec3(2.2));vec3 l=pow(mat3(.4122,.2119,.0883,.5363,.6807,.2817,.0515,.1074,.6300)*c,vec3(1./3.));return mat3(.2105,1.9780,.0259,.7936,-2.4286,.7828,-.0041,.4506,-.8087)*l;}
 float bay(ivec2 p){int x=p.x&7,y=p.y&7,v=0;for(int b=0;b<3;b++){int a=(x>>b)&1,c=(y>>b)&1;v|=((a^c)<<(5-2*b))|(c<<(4-2*b));}return (float(v)+.5)/64.;}
-void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec2 u=gl_FragCoord.xy/uSize;vec4 h=texelFetch(uHdr,p,0);vec3 c=h.rgb;bool ink=h.a<0.;bool wall=h.a>15.;float sf=h.a>5.?1.9:1.22;vec2 e=1./vec2(textureSize(uAir,0));vec3 a=vec3(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++)a+=textureLod(uAir,u+(vec2(x,y)*2.-1.)*e,0.).rgb;bool wood=abs(h.a+3.)<.004,leaf=abs(h.a+2.)<.004||wood;
+// which sheet a point belongs to, 0 for all outside, from what the passes leave in the alpha: depth, + 10 the cat and its tail, + 60 the lamp, + 20 the wall, 2 the kopi. Steam mixes it, so there the room behind counts, or the glass
+int sheetAt(ivec2 p,float h){if(h>50.)return 8;if(h==2.)return 10;vec2 m=vec2(p)-uMg;float b=texelFetch(uBase,p,0).a;if(h==-1.||abs(m.x)<34.&&m.y<2.&&m.y>-78.)h=abs(m.x+3.)<13.&&m.y>-5.&&h!=b?.4184:b;
+ if(abs(h)>35.)return 7;if(h>15.)h-=20.;if(h>5.)return 10;h=abs(h);return h>.2&&h<.95?int(clamp((h-.26)/.0185+2.,2.,27.)):0;}
+int sheet;void paint();
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);
+ // the start: outside first. Where the room is still to come, the still behind the canvas shows
+ if(uIn<1.){float a=texelFetch(uBase,p,0).a,h=texelFetch(uHdr,p,0).a;if(h==-9.||a!=-9.&&abs(a)>.2&&a!=-1.&&a!=-2.&&a!=-3.&&bay(p)>=uIn){o=vec4(0);return;}}
+ sheet=sheetAt(p,texelFetch(uHdr,p,0).a);paint();o.a=o.a<.5?0.:.5+float(sheet)/60.;}
+void paint(){ivec2 p=ivec2(gl_FragCoord.xy),g=(p+ivec2(uPan+uShift[sheet])+64)&1023; // the grain belongs to the thing, so nothing crawls when the view turns
+ vec2 u=gl_FragCoord.xy/uSize;vec4 h=texelFetch(uHdr,p,0);if(h.a>50.)h.a-=60.;else if(h.a<-35.)h.a+=40.;vec3 c=h.rgb;bool ink=h.a<0.;bool wall=h.a>15.&&h.a<35.;float sf=h.a>5.&&h.a<35.?1.9:1.22;vec2 e=1./vec2(textureSize(uAir,0));vec3 a=vec3(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++)a+=textureLod(uAir,u+uLag.xy+(vec2(x,y)*2.-1.)*e,0.).rgb;a*=uLate.x;bool wood=abs(h.a+3.)<.004,leaf=abs(h.a+2.)<.004||wood;
  // steam in front of the tree: neutral, whatever is behind it
- if(h.a<-1.01&&!leaf){ink=false;c=mix(c,dot(c,vec3(.3,.59,.11))*vec3(.95,1.,1.10),.72);}if(leaf)c+=a*.16;if(!ink)c+=(a*.25+textureLod(uBloom,u,0.).rgb*.11)*(h.a==2.?.35:1.);
+ if(h.a<-1.01&&!leaf){ink=false;c=mix(c,dot(c,vec3(.3,.59,.11))*vec3(.95,1.,1.10),.72);}if(leaf)c+=a*.16;if(!ink)c+=(a*.25+textureLod(uBloom,u+uLag.zw,0.).rgb*.11*uLate.y)*(h.a==2.?.35:1.);
  vec2 v=u-vec2(.5,.55);if(!ink)c*=1.-VIG*smoothstep(.25,.95,wall?.25+.7*u.y*abs(v.x)*1.4:dot(v,v)*2.1);c=pow(tm(c),vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));if(!ink)c=clamp(mix(vec3(l),c,1.10),0.,1.);
  // the upper left corner of the room lies in shade, so that the name can be read
  float nm=smoothstep(2.6,.4,length(max(abs(uSize*u-uName.xy)-uName.zw,0.))/uName.w);c*=mix(vec3(1.),vec3(.60,.57,.66),nm*uNameK);
@@ -689,7 +750,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec2 u=gl_FragCoord.xy/uSize;vec4 h=t
  // behind the words no light goes above what their contrast allows; darker tones stay as they are
  float cap;{float l=dot(c,vec3(.3,.59,.11));cap=mix(1.,.15+.36*fk,smoothstep(1.,.88,fk)*smoothstep(.80,.64,u.x));cap=min(cap,mix(1.,.37,smoothstep(.25,.85,nm)));if(l>cap*.8)c*=(cap*.8+cap*.2*(1.-exp(-(l-cap*.8)/(cap*.2))))/l;}
  // the entrance: each pixel is off or on, the bright ones a little earlier
- if(uRev<1.&&uRev<.72*bay(p)+.02+.26*(1.-smoothstep(.05,.55,dot(c,vec3(.3,.59,.11))))){o=vec4(0);return;}
+ if(uRev<1.&&uRev<.72*bay(g)+.02+.26*(1.-smoothstep(.05,.55,dot(c,vec3(.3,.59,.11))))){o=vec4(0);return;}
  if(uPix<.5){o=vec4(c,1);return;}
  if(leaf){vec3 t=lab(c);float best=9.;for(int i=wood?26:0;i<(wood?41:uNight>.3?26:24);i++){if(nm>.6&&dot(uLeafP[i],vec3(.24,.66,.10))>.43)continue;vec3 d=lab(uLeafP[i])-t;float e=dot(d,d);if(e<best){best=e;o=vec4(uLeafP[i],1);}}
 #ifdef OTHER
@@ -698,29 +759,107 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec2 u=gl_FragCoord.xy/uSize;vec4 h=t
  return;}
 #ifndef OTHER
  // a plain wall has one row of plums, next to each other in brightness, and the dither goes all the way from one to the next: no edge anywhere
- if(wall){const int R[8]=int[8](0,1,2,8,28,29,30,31);float y=lab(c).x;int i=0;for(;i<6;i++)if(y<lab(uPal[R[i+1]]).x)break;float y0=lab(uPal[R[i]]).x,y1=lab(uPal[R[i+1]]).x,ds=smoothstep(.02,.34,fk);o=vec4(ds<1.&&bay(p.yx+3)>ds?uBg:(y-y0)/(y1-y0)>TH(p)?uPal[R[i+1]]:uPal[R[i]],1);return;}
+ if(wall){const int R[8]=int[8](0,1,2,8,28,29,30,31);float y=lab(c).x;int i=0;for(;i<6;i++)if(y<lab(uPal[R[i+1]]).x)break;float y0=lab(uPal[R[i]]).x,y1=lab(uPal[R[i+1]]).x,ds=smoothstep(.02,.34,fk);o=vec4(ds<1.&&bay(g.yx+3)>ds?uBg:(y-y0)/(y1-y0)>TH(g)?uPal[R[i+1]]:uPal[R[i]],1);return;}
 #endif
- ivec3 g=ivec3(clamp(c,0.,1.)*47.+.5);ivec2 ij=ivec2(texelFetch(uLut,ivec2(g.r+g.b*48,g.g),0).rg*255.+.5);vec3 A=lab(uPal[ij.x]),B=lab(uPal[ij.y]),d=B-A;float k=ij.x==ij.y?0.:clamp(dot(lab(c)-A,d)/max(dot(d,d),1e-6),0.,1.);k=clamp((k-.5)*sf+.5,0.,1.);if(ink)k=step(.5,k);
+ ivec3 gc=ivec3(clamp(c,0.,1.)*47.+.5);ivec2 ij=ivec2(texelFetch(uLut,ivec2(gc.r+gc.b*48,gc.g),0).rg*255.+.5);vec3 A=lab(uPal[ij.x]),B=lab(uPal[ij.y]),d=B-A;float k=ij.x==ij.y?0.:clamp(dot(lab(c)-A,d)/max(dot(d,d),1e-6),0.,1.);k=clamp((k-.5)*sf+.5,0.,1.);if(ink)k=step(.5,k);
 #ifdef TABLE
  k=clamp((k-.5)*(ink?1.:.84)+.5,0.,1.);
 #endif
- float th=TH(p);float ds=smoothstep(.02,.34,fk);if(ds<1.&&bay(p.yx+3)>ds){o=vec4(uBg,1);return;}o=vec4(k>th?uPal[ij.y]:uPal[ij.x],1);if(nm>.6&&dot(o.rgb,vec3(.24,.66,.10))>.43){float a=dot(uPal[ij.x],vec3(1)),b=dot(uPal[ij.y],vec3(1));o.rgb=a<b?uPal[ij.x]:uPal[ij.y];}
+ float th=TH(g);float ds=smoothstep(.02,.34,fk);if(ds<1.&&bay(g.yx+3)>ds){o=vec4(uBg,1);return;}o=vec4(k>th?uPal[ij.y]:uPal[ij.x],1);if(nm>.6&&dot(o.rgb,vec3(.24,.66,.10))>.43){float a=dot(uPal[ij.x],vec3(1)),b=dot(uPal[ij.y],vec3(1));o.rgb=a<b?uPal[ij.x]:uPal[ij.y];}
 #ifdef OTHER
  if(cap<.6&&dot(o.rgb,vec3(.3,.59,.11))>cap+.07)o.rgb=uShade;
 #endif
 }`;
-export const BLIT=HEAD+`uniform sampler2D uTex;uniform vec2 uOut,uSize;uniform float uS,uSmooth;out vec4 o;void main(){vec2 p=vec2(gl_FragCoord.x,uOut.y-gl_FragCoord.y)/uS;o=uSmooth>.5?textureLod(uTex,p/uSize,0.):texelFetch(uTex,ivec2(min(p,uSize-1.)),0);o.a=step(.5,o.a);o.rgb*=o.a;}`;
+// Out in device pixels. Each sheet stands where the turn of the view puts it, to one device pixel, though it is drawn in whole points: uOff is what the points leave over.
+// At most one point is open beside a near thing: there one sees on what lies next to it and further back
+export const BLIT=HEAD+`uniform sampler2D uTex;uniform vec2 uOut,uSize,uOff[28];uniform vec4 uSpan;uniform float uS,uSmooth;uniform vec3 uKey;out vec4 o;
+int sh(vec4 c){return int(c.a*60.-29.5);}
+ivec2 to(vec2 p){p=floor(p);p.y=p.y<0.?-1.-p.y:p.y;return ivec2(clamp(floor(p/uS),vec2(0),uSize-1.));} // above the picture stands its mirror: a few rows, only where a turned view is smaller
+vec4 at(vec2 p){return texelFetch(uTex,to(p),0);}
+void main(){vec2 p=vec2(gl_FragCoord.x,uOut.y-gl_FragCoord.y);
+ p.y=uKey.y+(p.y-uKey.y)/(1.+uKey.x*(p.x-uKey.z)); // rounded once, together with the way of the sheet; a turned view: what is on the side one turns to is smaller
+ if(uSmooth>.5)o=textureLod(uTex,(p+uOff[0])/uS/uSize,0.);
+ else{
+  // Each sheet has its own part of a point left over (uOff, from uSpan.xy to uSpan.zw, less than a point). So this place shows one of at most four points of the picture, and mostly all four are the same one.
+  // A point is right when the way of its own sheet leads to it; of several the nearest sheet wins
+  ivec2 a=to(p+uSpan.xy),b=to(p+uSpan.zw);o=texelFetch(uTex,a,0);
+  if(a!=b){vec4 c[4]=vec4[4](o,texelFetch(uTex,ivec2(b.x,a.y),0),texelFetch(uTex,ivec2(a.x,b.y),0),texelFetch(uTex,b,0));
+   if(min(min(c[0].a,c[1].a),min(c[2].a,c[3].a))<.4){ // at the start a place can still be empty: from the nearest sheet to the furthest
+    vec2 l=vec2(999);bool ok=false;for(int i=27;i>=0;i--){if(i==1)continue;if(uOff[i]!=l){l=uOff[i];o=at(p+l);if(o.a<.4){ok=true;break;}}if(sh(o)==i){ok=true;break;}}if(ok){o.a=step(.4,o.a);o.rgb*=o.a;return;}o=at(p+uOff[0]);}
+   else{int n=-1;vec4 f=vec4(0);for(int i=0;i<4;i++){int k=sh(c[i]);if(k>n&&to(p+uOff[k])==ivec2((i&1)==0?a.x:b.x,i<2?a.y:b.y)){n=k;f=c[i];}}if(n>=0){o=f;o.a=1.;return;}o=at(p+uOff[0]);}
+   int m=sh(o);for(int k=0;k<4;k++){vec4 c=at(p+uOff[0]+uS*(k==0?vec2(1,0):k==1?vec2(-1,0):k==2?vec2(0,1):vec2(0,-1)));if(sh(c)<m){o=c;break;}}}}
+ o.a=step(.4,o.a);o.rgb*=o.a;}`;
 
+// A drawer that stands open, over the picture of the room: its front, the edge of it, the side, the floor and what lies there. All by the ray through each point; no mesh.
+// uBase: the room, whose a says how far each point is. uDr: middle x, how far it is out, light of a flash, torch on. uIt: a thing on the screen, x, y, width, height; uAt: its place in the sheet and its z
+export const DRAWERF=HEAD+COMMON+`uniform sampler2D uBase,uSheet;uniform vec4 uDr,uTorch;uniform vec3 uSky[3],uScrC[3];out vec4 o;
+// the drawer glides as one sheet, the one that scene.js draws it with (sh[14]): all of it carries the depth of that sheet
+const float SH=.491;
+const float W=.325,Y0=.610,Y1=.686,FL=.634,Z=.887;
+// the relief of what lies inside: q in centimetres from the left and from the front board; colour, height
+vec4 rel(vec2 q){return texelFetch(uSheet,ivec2(clamp(q*4.,vec2(0),vec2(243,147)))+ivec2(0,148*int(uDr.w)),0);}
+float ht(vec2 q){return rel(q).a*6.375;}
+// the light that comes round the desk into the room, never so dark that one sees nothing; and lamp and sun where they really reach
+// gather() is the dear part, with both shadows, and stands here once: find() says first what a point shows, then it is lit
+vec3 lA,lS,lL;float lK;
+void gather(vec3 P,vec3 n){vec3 a=(uSky[0]+uSky[1])*.045+uSky[2]*.09+uLampC*vec3(.10,.075,.06)+dot(uSunC,vec3(.33))*vec3(.09,.060,.055)+uScrC[1]*.10+vec3(.006,.006,.011);float l=dot(a,vec3(.3,.5,.2));a*=max(1.,mix(.46,.34,uNight)/uExp/max(l,1e-5));lA=a;lK=.62+.38*max(n.y,0.)+.25*max(n.z,0.);lS=lL=vec3(0);
+ if(dot(uSunC,vec3(1))>.0005){float d=dot(n,uSunD);if(d>0.)lS=uSunC*d*sunVis(P+n*.004,bay(ivec2(gl_FragCoord.xy)+ivec2(uPan+uPar))*6.283)*curtain(P,uSunD)*glassSun(P);}
+ if(uLampC.r>.001){vec3 d=uLampP-P;float l=length(d),k=dot(n,d)/l;if(k>0.)lL=uLampC*lampPro(P)*lampVis(P+n*.004,bay(ivec2(gl_FragCoord.xy)+ivec2(uPan+uPar))*6.283)*k;}
+}
+vec3 light(float open){vec3 a=lA*(open*lK);a+=lS;a+=lL;return a+uDr.z*vec3(1.6,1.7,2.)/uExp;}
+// the upper edges are worn pale by many hands and catch the light of the room, so that one sees a box
+vec3 wood_(vec2 p,float k){float g=vn(vec2(p.x*7.,p.y*95.))*.6+vn(vec2(p.x*21.,p.y*230.))*.4;return mix(vec3(.105,.046,.023),vec3(.205,.098,.047),g)*k;}
+vec3 edge(vec3 P){return max(wood_(P.xz,3.2)*light(1.25)*uExp,mix(vec3(.30,.150,.062),vec3(.27,.125,.050),uNight)*(.8+.4*vn(P.xz*vec2(9.,60.))));}
+vec3 P,n,c,al;vec2 qq;float iz,op,hh,wall;bool got;
+// light falls in over the edge of the desk and dies towards the back; the front board shades what lies close behind it
+float deep(vec3 p,float zf){return mix(.10,1.,smoothstep(.72,1.02,p.z))*mix(.55,1.,smoothstep(.015,.10,zf-p.z+(p.y-FL)*1.5));}
+// what stands close by takes light away, most from the back and the left, where the light comes from
+float shade(){if(wall>0.)return wall;float a=0.,s=0.;for(int i=0;i<8;i++){vec2 d=vec2(cos(float(i)*.785+.4),sin(float(i)*.785+.4));a+=clamp((ht(qq+d*.8)-hh)*.9,0.,1.)+.6*clamp((ht(qq+d*2.)-hh)*.4,0.,1.);}for(int i=1;i<=7;i++){float l=float(i)*.45;s=max(s,(ht(qq+vec2(-.62,.78)*l)-hh-l*.62)*2.4);}return (1.-.62*clamp(a/5.,0.,1.))*(1.-.62*clamp(s,0.,1.));}
+vec3 torch(vec2 q){if(uTorch.w<.5)return vec3(0);vec2 d=q-uTorch.xy,e=vec2(cos(uTorch.z),sin(uTorch.z));float a=dot(d,e),b=abs(dot(d,vec2(-e.y,e.x)));if(a<0.)return vec3(0);float v=1.;for(int i=1;i<9;i++)if(ht(mix(uTorch.xy,q,float(i)/10.))>max(2.6,hh+.4))v=.15;return vec3(3.4,2.4,1.1)*v*exp(-a/14.)*smoothstep(a*.5+3.,a*.25+.6,b)/uExp;}
+// 0 nothing, 1 the front, 2 its upper edge, 3 the outer side, 4 the edge of a side, 5 a thing, 6 the inside, 7 the hole
+int find(){ivec2 px=ivec2(gl_FragCoord.xy);vec2 u=vec2(px)+uCrop+uPar+.5;vec2 r=vec2((u.x-CX)/F,(CY-u.y)/F);float s=uDr.y,cx=uDr.x,zf=Z+s,gz=texelFetch(uBase,px,0).a;gz=gz>15.?gz-20.:gz>5.?gz-10.:abs(gz);
+ #define AT(Q_) (EYE+vec3(r,-1.)*(EYE.z-(Q_)))
+ vec3 C=AT(Z);bool hole=abs(C.x-cx)<W&&C.y>Y0&&C.y<Y1&&abs(gz-1./(EYE.z-Z))<.0095;if(hole)gz=0.;iz=0.;c=vec3(0);
+ P=AT(zf);
+ if(abs(P.x-cx)<W&&P.y>Y0&&P.y<Y1){iz=1./(EYE.z-zf);if(gz>iz+.004)return 0;
+  // the face is the one of the closed drawer in the same light, knob and grain and all, taken from the picture of the room. Where the chair hides it there, from the other half
+  got=false;for(int k=0;k<2;k++){vec2 l=vec2(k==0?P.x:2.*cx-P.x,P.y);ivec2 e=ivec2(floor(vec2(CX+(l.x-EYE.x)/(EYE.z-Z)*F,CY-(l.y-EYE.y)/(EYE.z-Z)*F)-uCrop-uPar));if(any(lessThan(e,ivec2(0)))||e.x>=int(uSize.x)||e.y>=int(uSize.y))continue;vec4 b=texelFetch(uBase,e,0);if(abs(abs(b.a)-1./(EYE.z-Z))<.0095){c=b.rgb;got=true;break;}}
+  n=vec3(0,0,1);return 1;}
+ float dn=-r.y,k=(EYE.y-Y1)/max(dn,1e-4),z=EYE.z-k;
+ // the upper edge of the front, two centimetres thick
+ if(z<zf&&z>zf-.022){P=AT(z);if(abs(P.x-cx)<W){iz=1./k;if(gz>iz+.004)return 0;n=vec3(0,1,0);return 2;}}
+ // the outer side that looks to the viewer
+ {float X=cx>EYE.x?cx-W+.012:cx+W-.012;if(abs(cx-EYE.x)>W){float q=(X-EYE.x)/r.x;P=EYE+vec3(r,-1.)*q;if(q>0.&&P.z<zf-.02&&P.z>.70&&P.y>.614&&P.y<.674){iz=1./q;if(gz>iz+.004)return 0;n=vec3(sign(EYE.x-cx),0,0);return 3;}}}
+ // through the opening
+ {float kt=(EYE.y-.674)/max(dn,1e-4);P=AT(EYE.z-kt);if(abs(P.x-cx)<W&&abs(P.x-cx)>W-.020&&P.z<zf&&P.z>.70){iz=1./kt;if(gz>iz+.004)return 0;n=vec3(0,1,0);return 4;}if(abs(P.x-cx)<W-.012&&P.z<zf&&P.z>.60){
+   float kf=(EYE.y-FL)/dn,X=r.x>0.?cx+W-.020:cx-W+.020,ks=(X-EYE.x)/r.x;bool side=ks>0.&&ks<kf;float q=side?ks:kf;P=EYE+vec3(r,-1.)*q;iz=1./q;
+   // the ray comes down into the drawer and meets the first thing that is higher than itself
+   {vec3 d=vec3(r,-1.);for(int i=0;i<64;i++){float h=6.25-float(i)*.1,e=(EYE.y-FL-h*.01)/dn;vec3 p=EYE+d*e;vec2 u=vec2((p.x-cx+.305)*100.,(zf-.022-p.z)*100.);if(u.y<0.||e>q)continue;if(u.x<0.||u.x>=61.||u.y>=37.)break;vec4 t=rel(u);float H=t.a*6.375;if(H<h)continue;if(H<.02)break;
+     iz=1./e;if(gz>iz+.004)return 0;P=p;qq=u;hh=H;al=toLin(t.rgb);float a=ht(u+vec2(.3,0))-ht(u-vec2(.3,0)),b=ht(u+vec2(0,.3))-ht(u-vec2(0,.3));
+     wall=H-h>.45?.62+.38*smoothstep(0.,2.4,h):0.;n=wall>0.?normalize(vec3(-a*.1,.35,1.)):normalize(vec3(-clamp(a*1.6,-2.,2.),1.,clamp(b*1.6,-2.,2.)));op=deep(P,zf);return 5;}}
+   if(gz>iz+.004)return 0;n=side?vec3(-sign(r.x),0,0):vec3(0,1,0);op=deep(P,zf)*(side?1.1+.7*smoothstep(.622,.674,P.y):mix(.55,1.,smoothstep(.0,.05,W-.020-abs(P.x-cx))));
+   qq=vec2((P.x-cx+.305)*100.,(zf-.022-P.z)*100.);hh=0.;wall=0.;al=side?wood_(P.zy,.9):toLin(rel(qq).rgb);
+   return 6;}}
+ if(hole){P=C;iz=1./(EYE.z-Z);n=vec3(0,0,1);return 7;}return 0;}
+void main(){o=vec4(0);int m=find();if(m==0)discard;gather(P,n);float s=uDr.y;
+ if(m==1){if(!got)c=wood_(P.xy,.8)*light(1.)*uExp;
+  // out in the room it catches more light, most at its upper edge
+  c*=1.+1.1*s+.55*smoothstep(.0075,.002,Y1-P.y);c+=wood_(P.xy,.6)*light(.35)*uExp*smoothstep(.0,.2,s)+uDr.z*.15*c;o=vec4(c,SH);}
+ else if(m==2)o=vec4(edge(P),SH);
+ else if(m==3)o=vec4(wood_(P.zy*vec2(1.,1.),.55)*light(.55)*uExp,SH);
+ else if(m==4)o=vec4(edge(P)*.62*smoothstep(.86,1.02,P.z),SH);
+ else{vec3 L=m==7?vec3(0):light(op)*shade()+(m==5||n.y>.5?torch(qq):vec3(0));if(m==5){o=vec4(al*L*uExp*.98,-SH);if(uTorch.w>.5&&length(qq-uTorch.xy)<1.6)o.rgb=vec3(9.,7.5,4.6);}else if(m==6)o=vec4(al*L*uExp*.92,SH);
+ else o=vec4(wood_(P.xy,.10)*light(.4)*uExp,SH);}}`;
 // Small loose things: petals, leaves, sparks and the letters. xy place, z width and height, w depth (0: outside the window)
 export const BITV=HEAD+COMMON+`uniform sampler2D uTree;uniform vec4 uB[72];uniform vec3 uBc[72];flat out vec3 vC;flat out vec2 vS;
-void main(){vec4 b=uB[gl_VertexID];vC=uBc[gl_VertexID];vS=vec2(mod(b.z,8.),floor(b.z/8.));vec2 q=floor(b.xy);ivec2 g=clamp(ivec2(q+uCrop),ivec2(-GX,-GY),ivec2(GW-GX-1,575));vec2 cw=EYE.xy+vec2(float(g.x)+.5-CX,CY-float(g.y)-.5)*(2.855/F),ce=clEd(cw.y);bool hid=b.w<=0.?idAt(g)!=0||cw.x<ce.x&&cw.x>CLL||cw.x>ce.y&&cw.x<CLR||b.w<-1.&&texelFetch(uTree,ivec2(q),0).a<.5:b.w<9.&&idAt(g)!=0&&invZ(g)>b.w+.006;float m=max(vS.x,vS.y);gl_Position=hid?vec4(9,9,9,1):vec4((q+m*.5)/uSize*2.-1.,0,1);gl_PointSize=m;}`;
+void main(){vec4 b=uB[gl_VertexID];vC=uBc[gl_VertexID];vS=vec2(mod(b.z,8.),floor(b.z/8.));vec2 q=floor(b.xy);ivec2 g=clamp(ivec2(q+uCrop+(b.w<=0.?uCSh:uPar)),ivec2(-GX,-GY),ivec2(GW-GX-1,575));vec2 cw=EYE.xy+vec2(float(g.x)+.5-CX,CY-float(g.y)-.5)*(2.855/F),ce=clEd(cw.y);bool hid=b.w<=0.?idAt(g)!=0||cw.x<ce.x&&cw.x>CLL||cw.x>ce.y&&cw.x<CLR||b.w<-1.&&texelFetch(uTree,ivec2(q),0).a<.5:b.w<9.&&idAt(g)!=0&&invZ(g)>b.w+.006;float m=max(vS.x,vS.y);gl_Position=hid?vec4(9,9,9,1):vec4((q+m*.5)/uSize*2.-1.,0,1);gl_PointSize=m;}`;
 export const BITF=HEAD+`flat in vec3 vC;flat in vec2 vS;out vec4 o;void main(){vec2 p=gl_PointCoord*max(vS.x,vS.y);if(p.x>vS.x||p.y>vS.y)discard;o=vec4(vC,-1.);}`;
 // The page that turns: a sheet that rolls up around a cylinder and goes away over the fold. uPage = way, lift of the corner, -
 export const PAGEV=HEAD+COMMON+`uniform vec3 uPage;out vec3 vP,vN;out vec2 vU;
 void main(){int k=gl_VertexID/6,c=gl_VertexID%6;int gx=k%28,gz=k/28;ivec2 e=c==0?ivec2(0):c==1||c==3?ivec2(1,0):c==2||c==5?ivec2(0,1):ivec2(1);if(c==3)e=ivec2(1,0);float s=float(gx+e.x)/28.,v=float(gz+e.y)/4.;float L=NH.x*2.,x=s*L,r=.017,xc=uPage.x>.001?L*(1.-uPage.x)+.03*(v-.5)*sin(uPage.x*3.1416):L-uPage.y*.075*max(v-.15,0.);
  vec3 p=vec3(x,.0015,0),n=vec3(0,1,0);if(x>xc){float a=(x-xc)/r,am=uPage.x>.001?PI:.9;if(a<am){p=vec3(xc+sin(a)*r,.0015+(1.-cos(a))*r,0);n=vec3(-sin(a),cos(a),0);}else{float b=x-xc-am*r;p=vec3(xc+sin(am)*r+cos(am)*b,.0015+(1.-cos(am))*r+sin(am)*b,0);n=vec3(-sin(am),cos(am),0);}}
  if(p.x<0.){p.y=max(p.y+p.x*1.5,-.01);p.x*=.15;}
- vU=vec2(s,v);vP=nWor(vec3(p.x-NH.x,p.y,(v*2.-1.)*NH.y));float ca=cos(NA),sa=sin(NA);vN=vec3(ca*n.x,n.y,sa*n.x);float z=EYE.z-vP.z;vec2 q=vec2(CX+(vP.x-EYE.x)/z*F,CY-(vP.y-EYE.y)/z*F)-uCrop-round(uPar*((1./z-.42)*9.));gl_Position=vec4(q/uSize*2.-1.,1.-1./z,1.);}`;
+ vU=vec2(s,v);vP=nWor(vec3(p.x-NH.x,p.y,(v*2.-1.)*NH.y));float ca=cos(NA),sa=sin(NA);vN=vec3(ca*n.x,n.y,sa*n.x);float z=EYE.z-vP.z;vec2 q=vec2(CX+(vP.x-EYE.x)/z*F,CY-(vP.y-EYE.y)/z*F)-uCrop-uPar;gl_Position=vec4(q/uSize*2.-1.,1.-1./z,1.);}`;
 export const PAGEF=HEAD+COMMON+`uniform sampler2D uNews;uniform vec3 uSky[3],uScrC[3];in vec3 vP,vN;in vec2 vU;out vec4 o;
 void main(){vec3 n=normalize(vN),V=normalize(EYE-vP);bool back=dot(n,V)<0.;vec3 alb=toLin(texelFetch(uNews,ivec2(min(vU,vec2(.999))*vec2(72.,18.)),0).rgb);if(back){n=-n;alb=mix(vec3(.50,.44,.34),alb,.22);}
  vec3 irr=(uSky[0]+uSky[1])*.13*(.6+.4*n.y)+uSky[2]*.12*(.5+.5*n.z)+uLampC*.05+uScrC[1]*.10+vec3(.006);

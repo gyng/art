@@ -36,3 +36,8 @@ export function monitor(opt={}){const words={...TEXTS,...opt.texts},played={...w
  m.busy=()=>!!(m.play||m.typed<2.2||m.boot<.95);
  m.now=(small,still)=>{const k=m.real||m.play;if(k)return{kind:k,text:(m.real?words:played)[k],t:m.t,small,still};if(m.count)return{kind:'count',text:m.count,t:m.t,small,still};if(m.locked)return{kind:'expired',text:words.expired,t:m.t,small,still};if(m.typed<2.2)return{kind:'login',dots:m.dots,t:m.typed,small,still};if(m.boot<.95&&!still)return{kind:'boot',t:m.boot,small,still};return null};
  return m}
+
+// The same words as points for the still picture, in the colours that the scene gives them: an amber letter always comes out as the same amber there
+const SEEN=[[AMBER,[251,164,92]],[DUSK,[148,115,92]],[RED,[184,72,60]],[CREAM,[255,239,200]],[EDGE,[168,146,158]],[PANE,[74,52,80]],[WINE,[58,26,52]],[[48,42,66],[74,52,80]],[[8,6,14],[16,13,24]]],TINT=new Map(SEEN.map(([a,b])=>[pack(a)&0xffffff,pack(b)])),NIGHT=pack([25,19,39]);
+export function onStill(data,n){const to=new Uint32Array(data.buffer),W=112,H=62;draw(to,W,H,{...n,t:9,still:true});for(let i=0;i<W*H;i++){const c=to[i]&0xffffff,b=(c>>16)<60;to[i]=TINT.get(c)??(b?NIGHT:(c|0xff000000)>>>0)}
+ for(let j=43;j<53;j++)for(let i=104;i<(j==43?109:W);i++)to[j*W+i]=0} // here the yellow note hangs

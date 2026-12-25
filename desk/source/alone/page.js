@@ -12,11 +12,14 @@ const KEY={hour:'t',clock:'clock',speed:'speed',weather:'w',blend:'w',occasion:'
 const read=()=>{const p=new URLSearchParams(location.hash.slice(1)),v={...START};for(const k in KEY)if(p.has(KEY[k]))v[k]=fit(k,p.get(KEY[k]))??START[k];if(v.blend!==null)v.weather=null;if(v.hour!==null)v.clock='hold';(p.get('c')??'').split(',').forEach((x,i)=>{const k=['curtainLeft','curtainRight'][i];if(k&&x)v[k]=fit(k,x)??0});return v};
 const write=()=>{const p=new URLSearchParams(),r=v=>typeof v=='number'?String(+v.toFixed(2)):v===false?'0':v===true?'1':v;for(const k in KEY)if(v[k]!==null&&v[k]!==START[k]&&!(k=='clock'&&v.hour!==null))p.set(KEY[k],r(v[k]));if(v.curtainLeft||v.curtainRight)p.set('c',r(v.curtainLeft)+','+r(v.curtainRight));const h=p.toString().replaceAll('%2C',',');history.replaceState(null,'',h?'#'+h:location.pathname+location.search)};
 let v=read();const options=()=>{const o={};for(const k in v)if(k!='state')o[k]=v[k];o.palette=v.palette?PALETTES[v.palette][1].split(' ').map(x=>'#'+x):null;return o};
+// Without a graphics card the browser needs seconds for the first picture and shows few after it, so a person has to ask for it
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),d_=()=>piece.desk.info;
 const piece=window.piece=mount($('place'),{files:Object.fromEntries(about.files.map(f=>[f,'./'+f])),state:v.state,options:{...options(),fit:'scene',fade:false,shade:false,lockAfter:300,...room&&{room}},on(e){
- if(e.type=='ready'){const live=piece.desk.info.phase=='live';window.ok=live;$('why').hidden=live||embed;$('open').hidden=embed||!live}
+ if(e.type=='ready'){const live=piece.desk.info.phase=='live';window.ok=live;$('why').hidden=live||embed;$('play').hidden=d_().error!='no graphics card'||calm.matches;$('open').hidden=embed||!live}
  if(e.type=='option'){v[e.name]=e.value;if(e.name=='blend')v.weather=null;if(e.name=='hour')v.clock='hold';write()}
  if(e.type=='sound')v.sound=e.on;show()}});
 const d=window.desk=piece.desk;
+$('play').onclick=async()=>{const b=$('play'),t=$('why').firstChild;b.hidden=true;t.textContent='Starting. This can take a while.';await new Promise(f=>setTimeout(f,80));if(await d.force()!='live')t.textContent='The moving picture cannot run here. This is a still.'};
 
 const hhmm=h=>{const m=Math.floor(h*60+.001)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},pc=x=>Math.round(x*100)+' %',hour=()=>((d.info.hour*24)%24+24)%24,rows={};
 const change=(k,x)=>{v[k]=x;if(k=='clock')v.hour=x=='hold'?hour():null;if(k=='hour')v.clock='hold';if(k=='weather')v.blend=null;if(k=='blend')v.weather=null;if(k=='state')piece.show(x);else{const o=options(),s={[k]:o[k]};if(k=='clock'&&x=='hold')s.hour=v.hour;piece.set(s)}write();show()};

@@ -45,7 +45,9 @@ export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;co
  {const x=FLY[0],y=SHORE[1];for(let i=-22;i<=30;i++){set(1,x+i,y-1,20,.15);if(i<-14||i>13)set(1,x+i,y-2-(hs(i>>1,2)*2|0),20,hs(i>>1,4))}box(1,x-13,y-4,27,3,1);box(1,x-14,y-5,29,1,3);for(let i=-12;i<13;i+=2)box(1,x+i,y-3,1,1,4,hs(i,8)*.6)}
  // the next block, further away in pale green, and the park
  {const x0=478,top=199;box(1,x0,top,90,93,24,.35);box(1,x0,top,90,1,21,.8);box(1,x0+12,top-4,9,5,21,.5);for(let y=top+3;y<290;y+=5)for(let x=x0+2;x<552;x+=1){const c=(x-x0)%11;if(c==9)set(1,x,y,21,.6),set(1,x,y+1,21,.6);else if(c%3!=2&&c<8){const v=hs((x/3|0)*7,y);box(1,x,y,1,2,v<.6?4:28,hs((x/3|0)*3,y*5))}}}
- for(let x=200;x<560;x++){if(x>345&&x<440)continue;const t=(x>440?226:212)-Math.round(2.4*hs(x>>2,31)+1.2*hs(x,32))+(x<262?2:0);for(let y=t;y<292;y++)set(1,x,y,20,.25+.75*hs((x+((y>>1)&1))>>1,y>>1))}
+ // one more of them between the two near blocks. The monitor hides it as long as nobody moves, so it stays below the top of the monitor
+ {const x0=202,top=222,w=146;box(1,x0,top,w,91,24,.35);box(1,x0,top,w,1,21,.8);box(1,x0+30,top-4,9,5,21,.5);for(let y=top+3;y<290;y+=5)for(let x=x0+2;x<x0+w-2;x++){const c=(x-x0)%11;if(c==9)set(1,x,y,21,.6),set(1,x,y+1,21,.6);else if(c%3!=2&&c<8){const v=hs((x/3|0)*7,y);box(1,x,y,1,2,v<.6?4:28,hs((x/3|0)*3,y*5))}}}
+ for(let x=200;x<560;x++){if(x>345&&x<440)continue;const t=(x>440?226:212)-Math.round(2.4*hs(x>>2,31)+1.2*hs(x,32))+(x<262?2:0);for(let y=t;y<292;y++)if(!(x>201&&x<348&&y>217&&y<250))set(1,x,y,20,.25+.75*hs((x+((y>>1)&1))>>1,y>>1))}
 
  // ---- close: two blocks of flats, seven rows to a floor: three of the corridor, three of the parapet, one line of colour
  const D5={2:[14,1,1,6,8,8,15],0:[6,9,9,9,9,9,6],3:[14,1,1,6,1,1,14],5:[15,8,14,1,1,9,6]},digits=(x,y,t,gap)=>[...t].forEach((c,k)=>D5[c].forEach((b,j)=>{for(let i=0;i<4;i++)if(b>>(3-i)&1)set(2,x+i,y+k*gap+j,13)}));

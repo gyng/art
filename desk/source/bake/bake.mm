@@ -11,7 +11,7 @@ static const int LEFT=getenv("WIDE")?152:40,W=getenv("WIDE")?960:696,TOP=getenv(
 static void save(std::string p,const void*d,size_t n){FILE*f=fopen(p.c_str(),"wb");fwrite(d,1,n,f);fclose(f);}
 int main(int ac,char**av){@autoreleasepool{std::string out=av[1];int spp=ac>2?atoi(av[2]):512;std::string only=ac>3?av[3]:"gbuf,sky,sun,lamp,screen";
  Mesh M;build(M);printf("%zu triangles\n",M.idx.size()/3);
- id<MTLDevice> D=MTLCreateSystemDefaultDevice();id<MTLCommandQueue> Q=[D newCommandQueue];NSError*e=nil;std::string src(av[0]);src=src.substr(0,src.rfind('/')+1)+"trace.metal";std::ifstream fs(src);std::stringstream s;s<<fs.rdbuf();
+ id<MTLDevice> D=MTLCreateSystemDefaultDevice();id<MTLCommandQueue> Q=[D newCommandQueue];NSError*e=nil;std::string src(av[0]);src=src.substr(0,src.rfind('/')+1)+"trace.metal";std::ifstream fs(src);std::stringstream s;if(getenv("BEHIND"))s<<"#define BEHIND 1\n";s<<fs.rdbuf(); // BEHIND=1: the second layer, what lies behind the near things
  id<MTLLibrary> lib=[D newLibraryWithSource:[NSString stringWithUTF8String:s.str().c_str()] options:nil error:&e];if(!lib){printf("%s\n",e.description.UTF8String);return 1;}
  id<MTLComputePipelineState> ps=[D newComputePipelineStateWithFunction:[lib newFunctionWithName:@"render"] error:&e];if(!ps){printf("%s\n",e.description.UTF8String);return 1;}
  auto buf=[&](const void*p,size_t n){return [D newBufferWithBytes:p length:n options:MTLResourceStorageModeShared];};
