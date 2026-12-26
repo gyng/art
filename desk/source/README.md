@@ -25,6 +25,7 @@ The room is a path-traced 3D model. The page mixes its light live, adds sky, sea
 | `clock` | `cycle`, `hold`, `singapore` or `local` |
 | `speed` | speed of the fast day, 0.25 to 4 |
 | `w` | `fair`, `shower`, `after`, `rain`, `storm`, `haze`, `snow`, or a number from 0 (haze) to 4 (storm) |
+| `v` | what lies outside the window: `port`, or nothing for Marina Bay |
 | `wind` | 0 to 1 |
 | `o` | the occasion: `none`, `national`, `labour` or `newyear`; without it the date decides |
 | `c` | left and right curtain, 0 to 1: `c=0.5,0` |
@@ -66,6 +67,8 @@ The piece fills the element and follows its size. Take the files that `files.jso
 | --- | --- |
 | `palette` | 2 to 52 colours, `['#1a1c2c', '#f4f4f4']` |
 | `safe` | the part of the place that words leave free: `[left, top, right, bottom]`, 0 to 1. Monitor, glass, cat, newspaper and lamp go there |
+| `view` | `bay` (Marina Bay) or `port` (Pasir Panjang). In the address: `v` |
+| `views` | `false`: the photo on the desk and the picture on the wall do not change the view when somebody clicks them |
 | `plug` | `false`: the socket under the desk is only drawn. For a page whose words lie over it and let clicks through |
 | `texts` | words on the monitor, 15 capital letters, digits or spaces at most: `expired`, `refused`, `down`, `welcome`, `playedRefused`, `playedDown` |
 | `opening` | 0 to 7: one of eight chosen moments at the start. Give `still-<n>.webp` as `still.webp`, so that the still and the first picture agree |

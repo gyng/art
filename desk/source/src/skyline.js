@@ -5,6 +5,21 @@ import {hs} from './maths.js';
 export const FLY=[284,180.5,17],SHORE=[196,202],SHIP=[0,246]; // waterlines of the far and the near shore; where the picture of the moving ship lies in layer 0
 // what a pixel is. The shader gives it a colour (LAND in shaders.js)
 export const K={wall:1,side:2,roof:3,window:4,red:5,crown:10,lamp:11,deck:12,digit:13,ripple:14,trunk:15,hull:16,box:17,bridge:18,signal:19,laundry:9,corridor:7,park:20,white:21,cream:22,blue:23,mint:24,brick:25,tile:26,awning:27,panel:28,glass:29,edge:30,hull2:31};
+// ships at anchor. x: the stern, y: the waterline, dir: where the bow points
+export const ships=set=>{
+ return(x,y,L,kind,id,dir=1)=>{const p=(i,j,f,s=0)=>set(dir>0?x+i:x+L-1-i,y-j,f,s,id),H=kind=='tank'?2:3;
+  for(let j=1;j<=H;j++)for(let i=j==1?1:0;i<L-(j==1?2:j==2?1:0);i++)p(i,j,16,j==1?.9:.2);
+  const br=(i0,g,e)=>{for(let j=1;j<=e;j++)for(let i=0;i<g;i++)p(i0+i,H+j,18,j==e-1&&i<g?.9:.1)};
+  if(kind=='box'){br(2,3,5);p(1,H+4,16);p(1,H+3,16);for(let i=6;i<L-3;i++){const c=(i-6)>>1,t=2+Math.floor(hs(c,id+40)*2.6);for(let j=1;j<=t;j++)p(i,H+j,17,hs(c*3+j,id+7))}p(3,H+7,19,.05);p(L-2,H+3,19,.05);p(5,H+3,19,.3)}
+  if(kind=='tank'){br(1,3,4);for(let i=5;i<L-2;i++)if(i%3)p(i,H+1,16,.5);p((L*.55)|0,H+2,16,.5);p((L*.55)|0,H+3,16,.5);p(2,H+6,19,.05);p(L-2,H+3,19,.05);p(4,H+2,19,.65)}
+  if(kind=='bulk'){br(1,3,5);for(let c=0;c<3;c++){const i=7+c*Math.round((L-10)/3);for(let j=1;j<=6;j++)p(i,H+j,18,.4);for(let j=1;j<=4;j++)p(i+j,H+3+(j>>1)+1,18,.4);p(i+2,H+1,19,.9);for(let k=1;k<3;k++)p(i+k,H+1,16,.6)}p(2,H+7,19,.05);p(L-1,H+3,19,.05);p(4,H+3,19,.3)}
+  // their lights and hulls on the water
+  for(let j=0;j<3;j++)for(let i=1+j;i<L-2-j;i++)if((i*7+j*5)%(3+j)<2)p(i,-j,14,.2+.3*j)};};
+// the park at our feet: grass, a footpath, a covered way and clipped hedges
+export const ground=(set,box)=>{
+ for(let x=20;x<640;x++){const p=257+2.2*Math.sin(x*.035)+1.2*Math.sin(x*.011+2);for(let y=251;y<292;y++)set(x,y,20,y==251?.18:.44+.20*hs(x>>3,y>>1)+(hs(x,y)<.10?.22:0));for(let j=0;j<2;j++)set(x,p+j,22,.45);if(x%21==4)for(let j=0;j<7;j++)set(x+j*.4,251+j,22,.35)}
+ box(206,247,111,1,21,.6);for(let x=208;x<316;x+=7)box(x,248,1,5,21,.3);
+ for(const [x,y,g] of [[158,252,16],[196,253,14],[334,252,12],[366,253,18],[414,252,14],[446,253,20]])for(let i=0;i<g;i++){const h=i==0||i==g-1?1:2;for(let j=0;j<=h;j++)set(x+i,y-j+1,20,j==h?.95:.04+.12*hs(i,j))}};
 export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;const r=()=>hs(++n,77);
  // f: what it is, s: its variation 0..1, b: number of the ship
  const set=(l,x,y,f,s=0,b=0)=>{x=Math.round(x)+32;y=Math.round(y)-118;if(x<0||y<0||x>=w||y>=h)return;const o=((l*h+y)*w+x)*4;d[o]=f;d[o+1]=s*255;d[o+2]=b;d[o+3]=255},box=(l,x,y,g,e,f,s=0,b=0)=>{for(let j=0;j<e;j++)for(let i=0;i<g;i++)set(l,x+i,y+j,f,s,b)};
@@ -12,16 +27,7 @@ export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;co
   for(let i=0;i<bw;i++)for(let y=top+cut(i);y<foot;y++)set(l,x+i,y,(right?i>=bw-side:i<side)?2:l&&y-top-cut(i)<1?3:1);if(kind==3){box(l,x+(bw>>1),top-9,1,9,1);set(l,x+(bw>>1),top-10,5,r())}
   const sx=[2,3,3][l],sy=[3,3,4][l],wh=[1,1,2][l];for(let y=top+3;y<foot-2;y+=sy)for(let i=right?1:side+1;i<bw-(right?side:0)-1;i+=sx)if(y>top+cut(i)+1&&hs(i+x*3,y+l*999)<dens)box(l,x+i,y,1,wh,4,hs(i+x*5+l,y*3+l))};
 
- // ---- ships at anchor. x: the stern, y: the waterline, dir: where the bow points
- const ship=(x,y,L,kind,id,dir=1)=>{const p=(i,j,f,s=0)=>set(0,dir>0?x+i:x+L-1-i,y-j,f,s,id),H=kind=='tank'?2:3;
-  for(let j=1;j<=H;j++)for(let i=j==1?1:0;i<L-(j==1?2:j==2?1:0);i++)p(i,j,16,j==1?.9:.2);
-  const br=(i0,g,e)=>{for(let j=1;j<=e;j++)for(let i=0;i<g;i++)p(i0+i,H+j,18,j==e-1&&i<g?.9:.1)};
-  if(kind=='box'){br(2,3,5);p(1,H+4,16);p(1,H+3,16);for(let i=6;i<L-3;i++){const c=(i-6)>>1,t=2+Math.floor(hs(c,id+40)*2.6);for(let j=1;j<=t;j++)p(i,H+j,17,hs(c*3+j,id+7))}p(3,H+7,19,.05);p(L-2,H+3,19,.05);p(5,H+3,19,.3)}
-  if(kind=='tank'){br(1,3,4);for(let i=5;i<L-2;i++)if(i%3)p(i,H+1,16,.5);p((L*.55)|0,H+2,16,.5);p((L*.55)|0,H+3,16,.5);p(2,H+6,19,.05);p(L-2,H+3,19,.05);p(4,H+2,19,.65)}
-  if(kind=='bulk'){br(1,3,5);for(let c=0;c<3;c++){const i=7+c*Math.round((L-10)/3);for(let j=1;j<=6;j++)p(i,H+j,18,.4);for(let j=1;j<=4;j++)p(i+j,H+3+(j>>1)+1,18,.4);p(i+2,H+1,19,.9);for(let k=1;k<3;k++)p(i+k,H+1,16,.6)}p(2,H+7,19,.05);p(L-1,H+3,19,.05);p(4,H+3,19,.3)}
-  // their lights and hulls on the water
-  for(let j=0;j<3;j++)for(let i=1+j;i<L-2-j;i++)if((i*7+j*5)%(3+j)<2)p(i,-j,14,.2+.3*j)};
- ship(268,187,22,'bulk',2,-1);ship(415,185,28,'box',1);ship(SHIP[0],SHIP[1],20,'tank',4);
+ const ship=ships((x,y,f,s,b)=>set(0,x,y,f,s,b));ship(268,187,22,'bulk',2,-1);ship(415,185,28,'box',1);ship(SHIP[0],SHIP[1],20,'tank',4);
 
  // ---- far: the business district on the left, on its quay
  for(const [x,g,t,k] of [[146,11,163,0],[156,10,150,1],[165,12,141,2],[177,9,155,0],[185,12,134,4],[196,13,146,5],[208,10,138,3],[217,14,133,0],[92,14,160,0],[108,12,152,2],[122,16,158,1],[60,20,164,0],[474,14,166,0],[490,18,160,1],[512,14,168,0],[530,22,163,2]])tower(0,x,g,t,k,.62,SHORE[0]-1);
@@ -74,9 +80,7 @@ export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;co
   [...'205'].forEach((c,k)=>{const f={2:[14,1,6,8,15],0:[6,9,9,9,6],5:[15,8,14,1,14]}[c];f.forEach((b,j)=>{for(let i=0;i<4;i++)if(b>>(3-i)&1)set(2,x+4+i,t+10+7*k+j,13)})})}
  // their open ground floors: posts, and dark between them; then the ground with grass, a footpath, a covered way and clipped hedges
  box(2,40,244,166,7,7,.2);box(2,316,244,158,7,7,.2);for(const [a,b] of [[112,206],[316,345],[362,474]])for(let x=a;x<b;x+=6){box(2,x,245,1,6,21,.35);if(x%12==0)set(2,x+3,245,4,hs(x,4)*.6)}box(2,112,243,94,1,21,.6);box(2,316,243,158,1,21,.6);
- for(let x=20;x<640;x++){const p=257+2.2*Math.sin(x*.035)+1.2*Math.sin(x*.011+2);for(let y=251;y<292;y++)set(2,x,y,20,y==251?.18:.44+.20*hs(x>>3,y>>1)+(hs(x,y)<.10?.22:0));for(let j=0;j<2;j++)set(2,x,p+j,22,.45);if(x%21==4)for(let j=0;j<7;j++)set(2,x+j*.4,251+j,22,.35)}
- box(2,206,247,111,1,21,.6);for(let x=208;x<316;x+=7)box(2,x,248,1,5,21,.3);
- for(const [x,y,g] of [[158,252,16],[196,253,14],[334,252,12],[366,253,18],[414,252,14],[446,253,20]])for(let i=0;i<g;i++){const h=i==0||i==g-1?1:2;for(let j=0;j<=h;j++)set(2,x+i,y-j+1,20,j==h?.95:.04+.12*hs(i,j))}
+ ground((...a)=>set(2,...a),(...a)=>box(2,...a));
  // laundry on poles, out from the parapets
  for(const [x,y] of [[366,220],[384,227],[411,220],[368,234],[152,224],[172,231],[158,238],[181,224]]){box(2,x,y,11,1,28,.5);for(let i=1;i<10;i+=3)box(2,x+i,y+1,2,2+((x+i)&1),9,hs(x+i,y)*.74)}
  return{w,h:h*3,d}}

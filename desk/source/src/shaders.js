@@ -1,5 +1,5 @@
 // The shaders of the desk scene. All logical targets are stored top row first.
-import {PLACE,PX3} from './look.js';
+import {PLACE,PX3,PHOTO} from './look.js';
 import {FLY,SHORE,SHIP} from './skyline.js';
 const f=v=>{const s=String(v);return s.includes('.')?s:s+'.'};
 export const VS=`#version 300 es
@@ -25,6 +25,7 @@ const float CLL=-99.,CLR=99.;
 #endif
 const float F=460.,CX=328.,CY=178.;
 uniform vec2 uCrop,uSize,uPar,uCSh,uPan;uniform float uT,uExp,uNight,uUp;uniform vec3 uSunD,uSunC;uniform vec2 uSunPx,uMoonPx;uniform float uNoon;
+uniform int uView; // which town lies outside: 0 the bay, 1 the port
 uniform mat4 uSunM,uLampM;uniform vec2 uSunE;uniform vec3 uLampP,uLampD,uLampC;uniform int uTaps;uniform float uSoft,uGlsOn;uniform sampler2D uGls;
 uniform sampler2D uGeo;uniform sampler2DShadow uSunS,uLampS;uniform sampler2D uSunZ,uLampZ;
 float hs(ivec2 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13))*1274126177u;h^=h>>16;return float(h&0xffffffu)/16777216.;}
@@ -85,6 +86,8 @@ vec3 snowLie(float open){return mix(mix(toLin(vec3(.45,.51,.62)),toLin(vec3(.84,
 export const LAND=HEAD+COMMON+`uniform sampler2D uCity;uniform float uWT,uStorm,uWet;uniform vec4 uFx,uEs[8];uniform vec2 uShipB;uniform float uSteel;out vec4 o;
 vec3 hue(float g){int i=int(g*8.);return i==0?vec3(.80,.30,.24):i==1?vec3(.86,.62,.26):i==2?vec3(.30,.52,.62):i==3?vec3(.78,.74,.72):i==4?vec3(.62,.32,.52):vec3(.36,.56,.38);}
 // the paints of the two blocks, from code 20: park, white, cream, blue, mint, brick, tile, awning, panel
+// the paints of the port, from code 32 (PT in port.js)
+const vec3 PORT[16]=vec3[16](vec3(.66,.63,.61),vec3(.27,.25,.32),vec3(.13,.29,.70),vec3(.86,.20,.13),vec3(.96,.76,.24),vec3(.98,.97,.95),vec3(.62,.16,.38),vec3(.48,.20,.17),vec3(.72,.27,.19),vec3(.22,.40,.72),vec3(.18,.55,.45),vec3(.92,.53,.18),vec3(.82,.82,.80),vec3(.16,.21,.45),vec3(.78,.28,.52),vec3(1.));
 const vec3 PAINT[9]=vec3[9](vec3(.34,.50,.30),vec3(1.),vec3(1.,.87,.62),vec3(.36,.52,.98),vec3(.44,.95,.74),vec3(.90,.24,.18),vec3(.74,.38,.28),vec3(.92,.24,.22),vec3(.40,.36,.46));
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.y-l*176+118);vec4 k=texelFetch(uCity,p,0);int f=int(k.r*255.+.5);if(f==0){o=vec4(0);return;}float hy=float(q.y)-CY;if(l==0&&q.y>232)hy-=60.;HZ
  if(f==13){o=vec4(itm(toLin(mix(vec3(.30,.36,.50),vec3(.52,.54,.68),uNight))),13.);return;}
@@ -93,6 +96,11 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  if(f==2)b=side>0.&&(q.y+q.x/5)%4!=0&&hs(ivec2(q.x/3,q.y/4))>.22?mix(b,toLin(mix(vec3(.80,.46,.38),vec3(.93,.90,.86),uNoon)),.34*(1.-uNight)*dry*smoothstep(.0,.10,uSunD.y)):b*.72;if(f==1)b*=side<0.?1.18:1.;if(f==3){b*=1.7;if(uWet>.01)b+=uWet*(hz*.22*(1.-uNight)+vec3(.9,.46,.2)*.10*uNight*smoothstep(.5,.8,vn(vec2(float(q.x)*.23,float(l)))));}
  float nk=.42;if(f==7){b=toLin(vec3(.17,.105,.20));nk=.24;}if(f==9){b=toLin(hue(k.g)*.95);nk=.24;}if(f==12)b*=1.35;
  if(f>=20&&f<29){vec3 wall=toLin(mix(mix(vec3(.60,.42,.46),vec3(.40,.34,.44),uNight),vec3(.90,.89,.87),uNoon));b=wall*(f==21||f==23||f==24?mix(vec3(1.),vec3(.72,.92,1.30),uNight):f>21?mix(vec3(1.),vec3(1.12,.94,.74),uNight):vec3(1.))*pow(PAINT[f-20],vec3(1.6))*(f==20?.55+.9*k.g:.55+.50*k.g);nk=f==20?.30:.26;if(f==20)b*=mix(1.,.62,uNoon);if(f==20&&l==2){b=toLin(mix(vec3(.10,.21,.16),vec3(.50,.63,.27),k.g))*mix(mix(vec3(.80,.62,.42),vec3(1.12),uNoon),vec3(1.),uNight);nk=.16;}}
+ // the port: each side of a thing has its own light from the sun, and the masts light the yard at night
+ int B=int(k.b*255.+.5);float fl=0.,far=k.a*255./255.;
+ if(f>=32&&f<48){int s=B&3;fl=float(B>>2)/63.;vec3 N=s==0?vec3(0,1,0):s==1?vec3(-.839,0,.545):s==2?vec3(.545,0,.839):normalize(vec3(-.25,.5,.8));vec3 P=pow(PORT[f-32],vec3(2.1))*(.42+1.45*k.g)*mix(1.,.66,uNoon*dry);
+  float dl=max(dot(N,uSunD),0.)*(1.-uNight)*dry*(1.-.85*uSnow.x)*smoothstep(-.02,.10,uSunD.y);vec3 am=(s==0?1.:s==1?.62:.72)*mix(toLin(vec3(.52,.38,.46)),toLin(vec3(.70,.72,.77)),uNoon);b=P*(am+dl*mix(vec3(1.05,.52,.26),vec3(.62,.58,.50),uNoon));nk=.16;haze=.01+.26*k.a;
+  if(f==32&&uWet>.01)b=mix(b,b*.5+hz*.30*(1.-uNight),.7*uWet);}
  if(f==15){b=toLin(k.g<.45?vec3(.28,.50,.24):k.g<.72?vec3(.50,.62,.28):vec3(.66,.30,.62))*(.9+.5*uNoon);}
  if(f==16)b=k.g>.7?toLin(vec3(.44,.17,.17)):b*(.8+.5*k.g);if(f==17)b=toLin(hue(k.g)*.80)*(.7+.6*uNoon);if(f==18)b=toLin(mix(vec3(.62,.48,.52),vec3(.90,.90,.90),uNoon))*(k.g>.8?.25:1.-.5*k.g);if(f>=14&&f<=18&&f!=15)nk=.10;
  // the hotel. 29: the glass face, with the sky in it and a line for each floor; 30: the ends of the slabs, one of them turned to the sun; 31: the deck, light above and dark in its belly
@@ -103,18 +111,20 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  // under the trees of the estate: a shadow on the grass that runs away from the sun, and less sky on the wall behind a crown
  if(l==2&&q.y>228){float s=0.,g=step(251.,float(q.y));for(int i=0;i<8;i++){vec4 e=uEs[i];vec2 c=vec2(q);if(g>0.){float k=e.w*.75/max(uSunD.y,.30);c-=e.xy+vec2(clamp(-uSunD.x*k,-26.,26.),clamp(-uSunD.z*k*.10,-1.,4.));s=max(s,smoothstep(1.15,.75,length(c/vec2(e.z,2.6)))*(.55+.45*step(.30,hs(q))));}else s=max(s,.42*smoothstep(1.25,.8,length((c-e.xy+vec2(0,e.w*.72))/vec2(e.z*1.08,e.w*.42))));}b*=1.-s*mix(.62,.40,uNight);}
  b*=mix(1.,nk,uNight)*cloudShade(vec2(q));b*=1.-.35*uStorm;b=mix(b,vec3(dot(b,vec3(.35,.5,.15)))*vec3(.86,1.,1.22),min(uStorm*1.6,f>20?.45:.8)*(1.-uNight));
- if(f==7)b+=uNight*(k.g<.75?vec3(.030,.052,.070):vec3(.085,.050,.022));
+ if(fl>0.)b+=uNight*(1.-.35*uStorm)*pow(PORT[f-32],vec3(1.5))*(.55+.9*k.g)*vec3(1.,.70,.40)*fl*(uWet>.05&&f<34?1.15:.95);
+ if(uView<1&&f==7)b+=uNight*(k.g<.75?vec3(.030,.052,.070):vec3(.085,.050,.022));
  if(f==10){float t=.5+.5*sin(uT*.55+k.g*6.-hy*.09),u=.5+.5*sin(uT*.37+k.g*9.+float(q.x)*.12);b=mix(toLin(mix(vec3(.72,.42,.56),vec3(.60,.38,.62),uNoon)),mix(mix(vec3(.34,.10,.72),vec3(.85,.14,.52),t),vec3(.12,.34,.90),u*u*.8)*.85,uNight);b*=1.+uSteel*(.6+.8*step(.5,fract(uT*1.3+k.g*3.)));}
  if(f==15)b+=uNight*vec3(.42,.12,.48)*(.35+.65*smoothstep(196.,182.,float(q.y)))*(.5+.6*k.g);
  vec3 v=mix(b,hz,haze*(f==10?1.-uNight*.8:mix(1.,.55,uNight)));
  if(f==4){float s=k.g;float nt=clamp(uNight*1.5-s*.5,0.,1.);float on=step(1.-.46*max(nt,uStorm*.5),fract(s*7.13+floor(uWT*.05+s*9.)*.37));bool hand=k.b>.25;if(hand)on=k.b<.75?1.:0.;if(uFx.y>=0.&&float(q.x)>640.-uFx.y*560.+s*70.)on=1.;vec3 wc=s<.62?vec3(1.,.55,.20):s<.86?vec3(1.,.78,.46):vec3(.42,.66,.95);v=mix(l==2?v*.7:v*.80,wc*(l==0?.40:l==1?.52:.72),on*(hand?max(uNight,.75):max(max(uNight,uStorm*.5),uFx.y>=0.?.5:0.)));if(uNight<.5&&uStorm<.2&&fract(s*31.7)>.90)v=mix(v,hz*1.5+vec3(.12,.05,.02),.6);}
  if(f==29){float t=floor(k.b*12.8+.5),h=hs(ivec2(q.x+int(t)*7,q.y/3)),dim=.45+.55*hs(ivec2(q.x/5,q.y/9));if(q.y%3!=0&&h<.36*dim+.03)v=mix(v,mix(vec3(1.,.62,.28),vec3(1.,.82,.52),hs(ivec2(q.y/3,q.x/2)))*(.16+.60*h),clamp(uNight*1.4-h*.8,0.,1.));
   float gu=fract(uSunPx.x*.011+t*.31),gv=smoothstep(.13,.0,abs(k.g-gu-(float(q.y)-170.)*.006));gv*=smoothstep(26.,8.,abs(float(q.y)-160.-t*9.));v+=vec3(1.,.62,.34)*gv*lowS*.55+vec3(.9,.95,1.)*gv*uNoon*dry*.10;}
+ if(f==48){float a=.72+.28*sin(uT*17.+k.g*4.);v=mix(v,mix(vec3(1.,.80,.42),vec3(1.,.42,.12),k.g),.75+.25*uNight)*a;}
  if(f==31&&k.g<.1)v=mix(v,vec3(1.,.72,.42)*.85,uNight);
  if(f==5)v=mix(v,vec3(1.,.10,.08),uNight*step(.0,sin(uT*2.2+k.g*20.)));if(f==11)v=mix(v,vec3(1.,.74,.40),max(uNight,.25));if(f==12)v+=vec3(.55,.36,.62)*uNight*.30;
  // snow lies on what is open to the sky: the upper edges of everything, the roofs, and the grass, where it comes in patches first
  if(uSnow.y>.02&&f!=19&&f!=13&&f!=14&&f!=10){float n=hs(ivec2(q.x/2,q.y)),d=uSnow.y,K=0.;int m=l==2?3:l==1?2:1;for(int i=1;i<=m;i++)if(p.y-i>=l*176&&texelFetch(uCity,p-ivec2(0,i),0).r<.002){K=smoothstep(float(i-1)*.30,float(i-1)*.30+.35,d+.25*(n-.5));break;}
-  if(f==3)K=max(K,smoothstep(.1,.5,d));if(f==26||f==27)K=max(K,smoothstep(.15,.6,d+.3*(n-.5))*.9);if(f==20&&l==2)K=max(K,smoothstep(.0,.22,d-.62*vn(vec2(q)*vec2(.13,.42))));if(f==15)K=max(K,step(.5,n)*d*.8);if(f==4||f==5||f==11)K=0.;
+  if(f==3)K=max(K,smoothstep(.1,.5,d));if(f>=32&&f<48&&(B&3)==0)K=max(K,smoothstep(.10,.55,d+.35*(n-.5))*(f==33?.55:.95));if(f==48)K=0.;if(f==26||f==27)K=max(K,smoothstep(.15,.6,d+.3*(n-.5))*.9);if(f==20&&l==2)K=max(K,smoothstep(.0,.22,d-.62*vn(vec2(q)*vec2(.13,.42))));if(f==15)K=max(K,step(.5,n)*d*.8);if(f==4||f==5||f==11)K=0.;
   v=mix(v,mix(snowLie(f==20?.80:1.)+(l==2?vec3(.16,.075,.030)*uNight*smoothstep(210.,250.,float(q.y)):vec3(0)),hz,haze*.8),K);}
  // ships: by night only their lights, and they blink when somebody hails them
  if(f==19){float hail=abs(k.b*255.-uShipB.x)<.5?uShipB.y:0.;vec3 L=k.g<.2?vec3(1.,.93,.80):k.g<.5?vec3(1.,.12,.08):k.g<.8?vec3(.10,.90,.35):vec3(.95,.62,.28)*.7;v=mix(v,L*(1.+hail),max(max(uNight,uStorm*.7)*(hail>.0?.35+.65*hail:1.),hail));}
@@ -213,7 +223,9 @@ vec3 sky(vec2 q,ivec2 px){
 bool gInk=false,gLeaf=false,gWood=false;
 // The big wheel at d from its hub: 1 rim and hub, 2 spoke, 3 cabin, 4 legs
 const vec3 FLY=vec3(${FLY.map(f)});const float SH0=${f(SHORE[0])},SH1=${f(SHORE[1])};
-int wheelAt(vec2 d){float r=length(d);if(d.y>0.&&d.y<18.&&abs(abs(d.x)-d.y*.52)<.95)return 4;if(r>FLY.z+3.)return 0;float a=fract((atan(d.y,d.x)+uWheel)/6.2832*14.),s=abs(a-.5)*r*6.2832/14.;if(r>FLY.z+.4&&r<FLY.z+2.9&&abs(a)<=1.&&s>(3.1416/14.*r-1.15))return 3;if(abs(r-FLY.z)<.8||r<2.)return 1;return s<.40&&r<FLY.z?2:0;}
+// the glow of the wheel and the gardens on glass, cloth and water; the port has the warm one of its masts there
+vec3 GLOW(vec3 v){return uView>0?vec3(.46,.27,.12):v+uWK.rgb*uWK.w;}
+int wheelAt(vec2 d){if(uView>0)return 0;float r=length(d);if(d.y>0.&&d.y<18.&&abs(abs(d.x)-d.y*.52)<.95)return 4;if(r>FLY.z+3.)return 0;float a=fract((atan(d.y,d.x)+uWheel)/6.2832*14.),s=abs(a-.5)*r*6.2832/14.;if(r>FLY.z+.4&&r<FLY.z+2.9&&abs(a)<=1.&&s>(3.1416/14.*r-1.15))return 3;if(abs(r-FLY.z)<.8||r<2.)return 1;return s<.40&&r<FLY.z?2:0;}
 vec3 wheelC(int k,vec3 hz){vec3 b=toLin(vec3(.25,.13,.32));if(k==4)return mix(b*.8,hz,.05);if(k==3)return mix(mix(b*.6,vec3(.80,.78,.80),.25+.45*uNoon),vec3(.55,.75,1.),uNight*.85);return mix(b,hz,k==1?.04:.30)+(k==1?max(uNight*1.2,uWK.w)*uWK.rgb:vec3(0));}
 vec4 land(ivec2 p){return texelFetch(uLand,p,0);}
 // The water: it mirrors the sky above the horizon, the more of the high dark sky the nearer it is. Ripples get wider towards us. Sun and moon lay a path of glints on it, towers and lamps stand in it as broken streaks
@@ -223,12 +235,12 @@ vec3 sea(ivec2 q,float hy,vec3 hz){vec2 Q=vec2(q);float f=clamp(hy/36.,0.,1.),wi
  {vec2 P=mix(uSunPx,uMoonPx,step(.5,uNight));float dx=Q.x-P.x,wd=3.5+hy*.60,g=exp(-dx*dx/(wd*wd));if(g>.03){float sp=vn(vec2(Q.x*.85+uT*.55,Q.y*1.9-uT*.8));w+=min(uSunC,vec3(2.))*mix(.55,.40,uNight)*g*(.10+step(.86-.40*g,sp))*(1.-.9*uStorm);}
   // a low sun also touches the crests to its sides
   float lo=(1.-uNoon)*(1.-uNight)*exp(-abs(dx)/85.);if(lo>.05)w+=min(uSunC,vec3(1.6))*lo*(.06+.42*step(.70,vn(vec2(Q.x*.33+uT*.4,Q.y*1.9-uT*.6))))*(1.-uStorm);}
- float S=Q.x>=FLY.x-24.&&Q.x<FLY.x+32.?SH1:SH0,dy=Q.y-S;
+ float S=uView>0?183.:Q.x>=FLY.x-24.&&Q.x<FLY.x+32.?SH1:SH0,dy=Q.y-S;
  if(dy>=0.){float calm=1.-smoothstep(.08,.42,uRain),fade=smoothstep(mix(9.,19.,uNight),0.,dy)*calm*mix(.55,.95,uNight);if(fade>.02){float sh=round((vn(vec2(Q.y*.9-uT*1.4,Q.x*.06))-.5)*(1.4+dy*.28)*(1.+wind)),k=mix(3.6,3.,uNight);vec4 a=vec4(0);
    for(int i=0;i<4;i++){float y=S-1.5-(dy+float(i)*.5)*k;ivec2 m=ivec2(int(Q.x+sh),int(y));if(S==SH1){int j=wheelAt(vec2(m)+.5-FLY.xy);if(j>0){a+=vec4(wheelC(j,hz)*(1.+uNight),1.);continue;}}if(y<119.)continue;vec4 t=land(m+ivec2(32,-118));if(t.a>.5&&t.a<13.5)a+=vec4(min(t.rgb,vec3(1.4))*(1.+1.2*uNight),1.);}
    if(a.a>0.)w=mix(w,a.rgb/a.a,min(a.a*.32,1.)*fade*step(.22+.022*dy,vn(vec2(Q.x*.24+uT*.25,Q.y*1.5-uT*.9))));}
   // the lamps along the quay
-  if(uNight>.05&&calm>.02){float a=vn(vec2(Q.x*.33,3.))*vn(vec2(Q.x*.09+7.,1.)),b=.35+.65*vn(vec2(Q.x*.5,Q.y*(.9-.6*uWet)+uT*.8));w+=(vec3(1.,.55,.26)*smoothstep(.30,.75,a)*(.05+.14*uWet)+(vec3(.30,.12,.44)+uWK.rgb*uWK.w)*(.06+.20*uWet)*exp(-abs(Q.x-FLY.x)/9.))*b*uNight*calm*smoothstep(26.,2.,dy);}}
+  if(uNight>.05&&calm>.02){float a=vn(vec2(Q.x*.33,3.))*vn(vec2(Q.x*.09+7.,1.)),b=.35+.65*vn(vec2(Q.x*.5,Q.y*(.9-.6*uWet)+uT*.8));w+=(vec3(1.,.55,.26)*smoothstep(.30,.75,a)*(.05+.14*uWet)+GLOW(vec3(.30,.12,.44))*(.06+.20*uWet)*exp(-abs(Q.x-FLY.x)/9.))*b*uNight*calm*smoothstep(26.,2.,dy);}}
  if(uRain>.03&&uFall>.5&&hs(ivec2(q.x/2+int(floor(uT*7.))*31,q.y*5))<uRain*.10*smoothstep(2.,20.,hy))w=w*1.25+mix(vec3(.10,.12,.15),vec3(.03,.025,.05),uNight);
  return w*mix(vec3(1.),mix(vec3(1.35),vec3(.16,.18,.26),smoothstep(0.,16.,hy)),min(uRain*1.6,1.));}
 // Everything outside in front of the sky. What does not move comes from a picture that LAND draws when the light has changed
@@ -242,7 +254,8 @@ vec3 w=itm(clamp(sea(q,hy,hz),0.,.97));
 c=mix(c,w,mix(1.,smoothstep(-2.,5.,hy),min(uRain*2.,1.)));gD=mix(mix(14.,5.,min(uRain*2.,1.)),mix(1.6,.5,min(uRain*2.,1.)),far);}
  if(hy>-14.&&hy<8.){int x=q.x-int(uShipX);if(x>=0&&x<20){vec4 t=land(ivec2(x+${32+SHIP[0]},q.y+${SHIP[1]-182-118}));if(t.a>.5){c=t.a>13.5&&t.a<14.5?mix(c,t.rgb,.5):t.rgb;gD=8.;}}}
  // at night the gardens glow between the dark towers
- if(uNight>.05&&hy>-26.&&hy<22.){vec2 g=vec2(q)-vec2(322.,186.),k=vec2(q)-vec2(376.,187.);c+=uNight*(1.-.5*uRain)*(mix(vec3(.060,.022,.120),vec3(.100,.022,.070),.5+.5*sin(uT*.4))*exp(-dot(g,g)/220.)+vec3(.035,.024,.100)*exp(-dot(k,k)/300.))*(.7+.6*bay(q.yx+3));}
+ if(uView>0&&uNight>.05&&hy>-90.&&hy<4.){vec2 g=(vec2(q)-vec2(330.,186.))/vec2(1.9,1.);c+=uNight*(1.+.8*uRain+.7*uSnow.x)*vec3(.115,.062,.030)*exp(-dot(g,g)/2400.)*(.8+.4*bay(q.yx+3));}
+ if(uView<1&&uNight>.05&&hy>-26.&&hy<22.){vec2 g=vec2(q)-vec2(322.,186.),k=vec2(q)-vec2(376.,187.);c+=uNight*(1.-.5*uRain)*(mix(vec3(.060,.022,.120),vec3(.100,.022,.070),.5+.5*sin(uT*.4))*exp(-dot(g,g)/220.)+vec3(.035,.024,.100)*exp(-dot(k,k)/300.))*(.7+.6*bay(q.yx+3));}
  for(int l=0;l<3;l++){if(l==1&&hy<24.&&hy>-22.){int k=wheelAt(vec2(q)+.5-FLY.xy);if(k>0){c=itm(clamp(wheelC(k,hz)*(1.-.45*uRain),0.,.97));gD=1.1;}}
   ivec2 p=ivec2(q.x+32+(l==2?int(uPar.x):0),q.y-118+l*176);if(q.y<118)break;if(p.x<0||p.x>=720)continue;float dk=l==0?2.6:l==1?mix(1.4,.8,min(uRain*2.,1.)):.42;
   if(l==2){int X=q.x+int(uPar.x);float y=float(q.y)-(CY+67.);bool pil=y>=8.5&&(X+400)%46<4;if(y>-3.5&&y<=5.5){float x=float(X)-uTrain;if(x>0.&&x<176.){float m=mod(x,44.);if(m>1.5){vec3 v=toLin(mix(vec3(.80,.66,.70),vec3(.20,.17,.30),uNight));if(y>2.5)v=toLin(mix(vec3(.72,.20,.22),vec3(.34,.08,.14),uNight));if(y<-2.5)v*=.7;if(y>-1.6&&y<1.6&&mod(m-3.,5.)<3.6)v=mix(toLin(vec3(.18,.12,.24)),vec3(1.,.66,.32),max(uNight,uStorm*.6));c=itm(clamp(v,0.,.97));gD=dk;continue;}}}
@@ -263,7 +276,7 @@ bool cloth(ivec2 q,ivec2 px){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.
  float in_=smoothstep(-1.15,-1.03,w.x)*smoothstep(1.15,1.03,w.x)*smoothstep(.80,.90,w.y)*smoothstep(2.31,2.20,w.y),tg=0.;for(int i=0;i<14;i++){ivec2 t=px+ivec2(vec2(cos(float(i)*2.4+.4),sin(float(i)*2.4+.4))*(1.5+float(i)*1.05));tg+=all(greaterThanEqual(t,ivec2(0)))&&t.x<int(uSize.x)&&t.y<int(uSize.y)&&texelFetch(uTree,t,0).a>.5?0.:1.;}tg/=14.;
  float bar=1.-.42*exp(-pow((w.x+.33)/.055,2.))-(w.x>-.33?.36*exp(-pow((w.y-1.91)/.05,2.)):0.);
  vec3 c=(mix(uSkyO[0],uSkyO[1],smoothstep(-.7,.7,w.x))*.42+uSkyO[2]*.30*v)*mix(mix(1.,.62,uNoon),.30,uNight)*mix(mix(.55,.34,uNoon),1.,tg)*bar*in_;
- if(uNight>.02){vec2 g=vec2(q);c+=uNight*in_*bar*(vec3(1.,.52,.20)*.040*smoothstep(176.,246.,g.y)*(.55+.7*vn(vec2(g.x*.035,3.)))+(vec3(.42,.14,.60)+uWK.rgb*uWK.w)*.075*exp(-length(g-vec2(${f(FLY[0])},${f(FLY[1])}))/20.)+vec3(1.,.66,.34)*.045*exp(-length((g-vec2(385.,165.))/vec2(1.5,1.))/22.)+vec3(.45,.55,.95)*uMoonK*.15*exp(-length(g-uMoonPx)/15.))*(.70+.60*bay((px+ivec2(uPan)).yx+3));} // a grain of its own, because these glows are so soft that the palette would draw them as rings
+ if(uNight>.02){vec2 g=vec2(q);c+=uNight*in_*bar*(vec3(1.,.52,.20)*.040*smoothstep(176.,246.,g.y)*(.55+.7*vn(vec2(g.x*.035,3.)))+GLOW(vec3(.42,.14,.60))*.075*exp(-length(g-vec2(${f(FLY[0])},${f(FLY[1])}))/20.)+vec3(1.,.66,.34)*.045*exp(-length((g-vec2(385.,165.))/vec2(1.5,1.))/22.)+vec3(.45,.55,.95)*uMoonK*.15*exp(-length(g-uMoonPx)/15.))*(.70+.60*bay((px+ivec2(uPan)).yx+3));} // a grain of its own, because these glows are so soft that the palette would draw them as rings
  c+=uBolt*vec3(.62,.62,.90)*.75*mix(.30,1.,tg)*bar*in_;
  if(dot(uSunC,vec3(1))>.0005){float vis=sunVis(vec3(w,.055),bay(px+ivec2(uPan+uCSh))*6.283),ls=length(vec2(q)-uSunPx);c+=uSunC*vis*(mix(.36,.09,uNight)*max(dot(n,vec3(-uSunD.xy,-uSunD.z)),.25)+(1.-uNight)*(1.5*exp(-ls*ls/180.)+.42*exp(-ls/34.)));}
  c/=1.+.62*max(dot(c,vec3(.3,.5,.2))*uExp-.25,0.);c*=T*1.12*vec3(1.,.90,.76);
@@ -362,7 +375,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   if(uSnow.x>.004&&gD<19.){float t=1.-exp(-gD*uSnow.x*(.10+.30*vn(vec2(float(qq.x)*.012-uT*.16,float(qq.y)*.006+uT*.07))));c=mix(c,snowAir()*.92,t);if(t>.25)gInk=false;}
   c=medium(c,vec2(qq),gD);if(gD>19.&&uMed.y>.02){ // haze: brighter towards the sun, dull above the horizon, and a pale disc without rays
    float hk=smoothstep(.02,.35,uMed.y),d=length(vec2(qq)-uSunPx)/1.5,y=clamp(float(qq.y)/CY,0.,1.);c*=mix(vec3(1.),(mix(vec3(1.42,1.36,1.28),vec3(.74,.70,.78),smoothstep(-.1,1.05,y))+.35*exp(-d/80.)*(1.-uNight))*(.90+.20*bay((px+ivec2(uPan)).yx+3)),hk);if(uNight<.6&&d<8.6)c=mix(c,c*vec3(1.75,1.55,1.30),hk*(1.-uStorm));}
-  float gx=float(q.x),gy=float(q.y);vec3 rl=mix(vec3(.36,.42,.50),vec3(.115,.120,.185),uNight)+uAirS*2.+uNight*(vec3(.50,.25,.09)*smoothstep(190.,245.,gy)*.75+(vec3(.34,.16,.48)+uWK.rgb*uWK.w)*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.)*.75)+vec3(.9,.95,1.3)*uBolt;
+  float gx=float(q.x),gy=float(q.y);vec3 rl=mix(vec3(.36,.42,.50),vec3(.115,.120,.185),uNight)+uAirS*2.+uNight*(vec3(.50,.25,.09)*smoothstep(190.,245.,gy)*.75+GLOW(vec3(.34,.16,.48))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.)*.75)+vec3(.9,.95,1.3)*uBolt;
   if(MEDR>.005&&uFall>.5){float sh=sheet(vec2(q)),wv=.35+1.3*vn(vec2(gx*.011-uT*.9,uT*.45)),r=0.;
    // the middle: thin and faint, many. near: few, long and fast. Both stay in their column of whole points, so nothing blinks between two columns
    for(int k=0;k<2;k++){if(float(k)>=uDeps)break;float len=k==0?9.:30.,sl=uSlant*(k==0?1.:1.25)+.03,v=k==0?170.:430.,xx=gx+gy*sl+float(k)*37.;int cx=int(floor(xx));float h=hs(ivec2(cx,k*31+5)),cel=len*(k==0?5.:9.),y=gy-uT*v*(.88+.24*h)+h*900.,n=floor(y/cel),f=(y-n*cel)/(len*(.6+.4*h));if(f>1.)continue;
@@ -370,7 +383,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
    // water that runs off the top of the frame, and off the leaves for a while after the rain
    c=mix(c,max(c,rl*.9+c*.3),min(r,.55));}
   // the light on snow near the window: the sky, the street below, and what the desk lamp sends out through the glass
-  if(uSnow.x+uSnow.y>.004){vec3 S0=mix(snowLie(1.),snowLie(1.)*.80,uNight)+uNight*(vec3(.42,.20,.075)*smoothstep(150.,250.,gy)+(vec3(.20,.08,.26)+uWK.rgb*uWK.w)*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.))+vec3(.9,.95,1.3)*uBolt;
+  if(uSnow.x+uSnow.y>.004){vec3 S0=mix(snowLie(1.),snowLie(1.)*.80,uNight)+uNight*(vec3(.42,.20,.075)*smoothstep(150.,250.,gy)+GLOW(vec3(.20,.08,.26))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.))+vec3(.9,.95,1.3)*uBolt;
    vec3 O=EYE+vec3((gx+.5-CX)/F,(CY-gy-.5)/F,-1.)*3.20,ld=O-uLampP;vec3 S1=S0+uLampC*(lampPro(O)*.9+.055/max(dot(ld,ld),.05));
    // four depths of flakes. Each one falls at its own speed, swings as it falls, and a gust carries the near ones further. They are whole points: one far away, two or three at the glass
    if(uSnow.x>.004)for(int k=0;k<4;k++){float z=float(k),s=k==0?7.:k==1?11.:k==2?19.:34.,sp=k==0?9.:k==1?17.:k==2?31.:58.;int w=k<2?1:k==2?2:3;
@@ -401,7 +414,19 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
  if(kind!=2)discard;}int id=idAt(q);
  vec3 alb=texelFetch(uGeo,q+ivec2(GX,GY+gO*3*GH),0).rgb;alb*=alb;vec4 nn=texelFetch(uGeo,q+ivec2(GX,GH+GY+gO*3*GH),0);vec3 n;n.xy=nn.xy*2.-1.;n.z=1.-abs(n.x)-abs(n.y);if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);
  // the two switches of the socket: on, the upper end is in and shows its red mark; off, the lower end is in. uSock: left, right, and the power of the screen
- float neon=0.;if(id==10&&q.x>373&&q.x<412&&q.y>357&&q.y<383)alb*=1.75; // it stands in the darkest place of the room, and white plastic must not turn into wood there
+ float neon=0.;
+ // the picture on the wall shows the other view; a click on it changes the two
+ if(id==10&&q.x<36){ivec2 w=ivec2(q.x-12,147-q.y);if(abs(w.x)<=22&&abs(w.y)<=31){float x=float(w.x),y=float(w.y);vec3 a=mix(vec3(.40,.24,.24),vec3(.17,.14,.28),clamp((y+8.)/34.,0.,1.));if(length(vec2(x+6.,y-14.))<6.)a=vec3(.62,.32,.16);if(y<-9.)a=mod(y+x*.13,3.)<1.?vec3(.24,.20,.34):vec3(.15,.14,.27);
+   if(uView<1){bool c=false;for(int i=0;i<2;i++){float X=x-(i==0?-9.:8.),t=i==0?9.:13.;c=c||y>-14.&&y<2.&&(X==-3.||X==3.)||y>=2.&&y<t&&abs(X)<=(t-y)*.18||y==2.&&X>-7.&&X<11.||y>2.&&y<t&&abs(X-(t-y)*.85)<.6;}if(c)a=vec3(.10,.17,.36);if(y<=-14.){int h=(w.x+40)/4*7+(w.y+60)/3;h=(h*5+h/3)%4;a=y<-28.?vec3(.09,.08,.14):h==0?vec3(.48,.17,.12):h==1?vec3(.13,.24,.42):h==2?vec3(.50,.31,.12):vec3(.14,.32,.28);}}
+   else{float R=length(vec2(x+11.,y+2.));if(abs(R-7.)<.8||R<1.||y<-2.&&y>-12.&&abs(abs(x+11.)-(-2.-y)*.5)<.6)a=vec3(.50,.40,.56);if(y>-12.&&y<8.&&x>1.&&x<20.&&mod(x-1.,7.)<4.)a=vec3(.12,.12,.25);if(y>=8.&&y<=10.&&x>-3.&&x<22.)a=vec3(.54,.47,.50);if(y<-18.)a=mod(y+40.,4.)<1.?vec3(.40,.16,.14):mod(x+40.,5.)<1.?vec3(.22,.18,.27):vec3(.50,.45,.46);}
+   alb=a;}}
+
+ // and so does the photo on the desk, as small as it is
+ if(id==12&&abs(q.x-${PHOTO[0]})<9&&abs(q.y-${PHOTO[1]})<12&&alb.b>alb.r*.6){float x=float(q.x-${PHOTO[0]}),y=float(${PHOTO[1]}-q.y);vec3 a=mix(vec3(.80,.50,.36),vec3(.30,.34,.56),clamp((y+3.)/11.,0.,1.));if(y<-3.)a=vec3(.20,.30,.42);
+  if(uView<1){if(y<=-6.)a=(int(x+30.)/3+int(y+30.)/2)%3==0?vec3(.60,.18,.12):(int(x+30.)/3+int(y+30.)/2)%3==1?vec3(.14,.32,.52):vec3(.66,.42,.14);if(x==0.&&y<6.&&y>-6.||y==0.&&abs(x)<6.||y>0.&&y<6.&&abs(abs(x)-(5.-y))<.6||x==-3.&&y<0.&&y>-6.)a=vec3(.08,.12,.30);}
+  else{if(abs(length(vec2(x+3.,y+1.))-2.8)<.55||y<-3.&&y>-6.&&abs(x+3.)==1.)a=vec3(.42,.20,.46);if(y>-5.&&y<4.&&x>1.&&x<7.&&mod(x,2.)==0.)a=vec3(.16,.15,.30);if(y==4.&&x>0.)a=vec3(.88,.82,.78);if(y<-6.)a=vec3(.24,.36,.22);}
+  alb=a;}
+ if(id==10&&q.x>373&&q.x<412&&q.y>357&&q.y<383)alb*=1.75; // it stands in the darkest place of the room, and white plastic must not turn into wood there
  if(id==10&&q.y>364&&q.y<369)for(int i=0;i<2;i++){int a=q.x-(i==0?383:399),b=q.y-365;if(a>=0&&a<3){bool on=(i==0?uSock.x:uSock.y)>.5;alb=on?b==0?vec3(.72,.05,.03):b==3?vec3(.90,.86,.80):vec3(.66,.62,.58):b==0?vec3(.92,.88,.82):b==3?vec3(.10,.08,.10):vec3(.50,.46,.45);if(on&&b==0)neon=1.;}}
  // the desk calendar: a page on rings, with a red strip, the weather as a picture and the days in rows. uBar: the middle of its upper edge, which page, and how many points the foot of the page is up when somebody has touched it; the next page lies below
  if(id==12&&abs(float(q.x)-uBar.x)<13.&&abs(float(q.y)-uBar.y-9.)<13.){const int A[60]=int[60](0,460,562,0,460,562,0,460,562,0,32,546,260,112,1787,248,112,260,546,32,0,112,508,1020,1022,2047,2047,1022,0,0,112,508,1022,2047,1022,0,0,0,0,0,112,508,1022,2047,1022,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0),B[60]=int[60](0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,292,584,146,292,0,0,0,0,0,112,224,496,96,128,32,292,168,112,1022,112,168,292,32,0);

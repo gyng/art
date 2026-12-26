@@ -13,6 +13,8 @@ function shapes(){const v=[],tri=(a,b,c)=>v.push(...a,...b,...c),quad=(a,b,c,d)=
  box([.02,.7165,.545],[1.157,.0215,.392]);
  const mon=p=>add(roty(p,.13),[-.16,1.02,.40]);box([0,0,-.013],[.316,.188,.011],mon);box([0,-.01,-.040],[.196,.106,.026],mon);box([0,-.155,-.056],[.030,.125,.0085],mon);{const m=mon([0,0,-.03]);lathe([0,0,0],[[0,.0],[1,.0],[.97,.008],[.3,.014],[0,.014]].map(q=>q));for(let i=v.length-18*4*18;i<v.length;i+=3){const q=add(roty([v[i]*.130,v[i+1],v[i+2]*.090],.13),[m[0],.739,m[2]]);v[i]=q[0];v[i+1]=q[1];v[i+2]=q[2]}}
  box([0,.010,0],[.22,.009,.067],p=>add(roty(p,PLACE.kb[2]),[PLACE.kb[0],.742,PLACE.kb[1]]));if(PLACE.mouse)ell([PLACE.mouse[0],.744,PLACE.mouse[1]],[.029,.030,.050]);
+ // the photo beside it
+ box([0,.0625,0],[.046,.061,.004],p=>add(roty([p[0],p[1]*Math.cos(.17)+p[2]*Math.sin(.17),p[2]*Math.cos(.17)-p[1]*Math.sin(.17)],.20),[-.700,.7405,.405]));
  // the desk calendar, two leaves that lean on each other
  for(const s of [-.19,.19])box([0,-.0453,0],[.0605,.0433,.0008],p=>[p[0]-.562,.8340+p[1]*Math.cos(s)-p[2]*Math.sin(s),.42+p[1]*Math.sin(s)+p[2]*Math.cos(s)]);
  box([0,0,0],[.050,.0105,.034],p=>add(roty(p,PLACE.tissue[2]),[PLACE.tissue[0],.752,PLACE.tissue[1]]));
