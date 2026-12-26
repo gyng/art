@@ -9,7 +9,7 @@ The room is a path-traced 3D model. The page mixes its light live, adds sky, sea
 - The button at the lower right, or the key `O`, opens the controls. `H` hides every control.
 - The address keeps the choices, so a link shows the same picture. Example: `#t=18.8&w=rain&p=apollo`, or `#clock=singapore`.
 - Add `?embed` to the address for the scene without any control: `<iframe src="desk/?embed" title="A desk by a window"></iframe>`. Options work there too: `desk/?embed#w=rain`.
-- Many things in the picture react to a click or a tap: the sun and the moon, the cat, the glass, the lamp, the curtains, the calendar, the monitor, the ships.
+- Many things in the picture react to a click or a tap: the sun and the moon, the cat, the glass, the lamp, the curtains, the calendar, the monitor, the switches of the socket under the desk, the ships.
 - The view turns with the mouse, wherever it is on the page: far left shows the orchid, far right the lamp and the curtain. A finger and a page with reduced motion do not turn it.
 - The three drawers of the desk open and shut with a click. The left one is for writing things, the middle one for paper, the right one for odds and ends. Each new opening shows another arrangement (`src/drawers.js`). The things are a small relief seen from above (`src/things.js`), so they all have the view and the scale of the room. What is loose slides or rolls when a drawer moves, and stays where it stops (`src/loose.js`). Some of them answer to a click.
 - Add `?measure` to the address to see what the scene costs on your computer. It sends nothing anywhere.
@@ -66,6 +66,7 @@ The piece fills the element and follows its size. Take the files that `files.jso
 | --- | --- |
 | `palette` | 2 to 52 colours, `['#1a1c2c', '#f4f4f4']` |
 | `safe` | the part of the place that words leave free: `[left, top, right, bottom]`, 0 to 1. Monitor, glass, cat, newspaper and lamp go there |
+| `plug` | `false`: the socket under the desk is only drawn. For a page whose words lie over it and let clicks through |
 | `texts` | words on the monitor, 15 capital letters, digits or spaces at most: `expired`, `refused`, `down`, `welcome`, `playedRefused`, `playedDown` |
 | `opening` | 0 to 7: one of eight chosen moments at the start. Give `still-<n>.webp` as `still.webp`, so that the still and the first picture agree |
 | `intro` | What stands there while the scene is built. `plain`: nothing, and the still after 3 seconds. `fade`: the still at once, and the scene fades in over it. `ready` then comes with the scene, or with the still when the scene cannot run. Without effect for a person who asks for less motion |

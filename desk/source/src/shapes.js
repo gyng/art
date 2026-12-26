@@ -14,14 +14,14 @@ function shapes(){const v=[],tri=(a,b,c)=>v.push(...a,...b,...c),quad=(a,b,c,d)=
  const mon=p=>add(roty(p,.13),[-.16,1.02,.40]);box([0,0,-.013],[.316,.188,.011],mon);box([0,-.01,-.040],[.196,.106,.026],mon);box([0,-.155,-.056],[.030,.125,.0085],mon);{const m=mon([0,0,-.03]);lathe([0,0,0],[[0,.0],[1,.0],[.97,.008],[.3,.014],[0,.014]].map(q=>q));for(let i=v.length-18*4*18;i<v.length;i+=3){const q=add(roty([v[i]*.130,v[i+1],v[i+2]*.090],.13),[m[0],.739,m[2]]);v[i]=q[0];v[i+1]=q[1];v[i+2]=q[2]}}
  box([0,.010,0],[.22,.009,.067],p=>add(roty(p,PLACE.kb[2]),[PLACE.kb[0],.742,PLACE.kb[1]]));if(PLACE.mouse)ell([PLACE.mouse[0],.744,PLACE.mouse[1]],[.029,.030,.050]);
  // the desk calendar, two leaves that lean on each other
- for(const s of [-.19,.19])box([0,-.048,0],[.0605,.046,.0008],p=>[p[0]-.562,.8394+p[1]*Math.cos(s)-p[2]*Math.sin(s),.42+p[1]*Math.sin(s)+p[2]*Math.cos(s)]);
+ for(const s of [-.19,.19])box([0,-.0453,0],[.0605,.0433,.0008],p=>[p[0]-.562,.8340+p[1]*Math.cos(s)-p[2]*Math.sin(s),.42+p[1]*Math.sin(s)+p[2]*Math.cos(s)]);
  box([0,0,0],[.050,.0105,.034],p=>add(roty(p,PLACE.tissue[2]),[PLACE.tissue[0],.752,PLACE.tissue[1]]));
  for(const [c,h,a] of [[[-.90,.762,.44],[.123,.0205,.086],.10],[[-.905,.800,.44],[.113,.0155,.080],-.07],[[-.90,.829,.435],[.103,.012,.076],.16]])box([0,0,0],h,p=>add(roty(p,a),c));
  lathe([-.90,.8425,.43],[[0,0],[.039,0],[.051,.074],[.055,.076],[.055,.091],[.047,.091],[.045,.07],[0,.07]]);
  {const o=[-.90,.9175,.43];
   for(let i=0;i<8;i++){const a=i*2.39996+.5,L=.10+.05*hs(i,3),up=1-.07*i,dir=[Math.cos(a),0,Math.sin(a)*.8],side=nrm(cross([0,1,0],dir)),v0=[dir[0]*Math.cos(up),Math.sin(up),dir[2]*Math.cos(up)],E=(v,x)=>{const t=v*L,W_=.0155*Math.sqrt(cl(1-v**5))*(.55+.45*ss(0,.3,v));return add(add(add(add(o,dir,.006+t*t*2.2),v0,t),[0,1,0],-4.2*t*t),side,x*W_)};for(let q=0;q<7;q++)quad(E(q/7,-1),E(q/7,1),E((q+1)/7,1),E((q+1)/7,-1))}
   for(const s of [0,1]){const d=s?[-.115,.27,.02]:[.150,.335,.045],st=t=>add(o,[d[0]*t*t*1.15,d[1]*(1.55*t-.55*t**3),d[2]*t]);tube(Array.from({length:11},(_,i)=>st(i/10)),.003,4);for(let f=0;f<(s?5:7);f++){const c=add(st(1-f*.092),[(f&1?1:-1)*.017,-.004,.010+.004*(f&1)]),R=.0225*(f?1:.72),n=nrm([(f&1?.35:-.35)+.2,.1,1]),X=nrm(cross([0,1,0],n)),Y=cross(n,X);for(let q=0;q<5;q++){const an=PI/2+q*1.25664,e=add(mul(X,Math.cos(an)),Y,Math.sin(an)),g=add(mul(X,-Math.sin(an)),Y,Math.cos(an)),w=(q==1||q==4?.62:.40)*R;quad(c,add(add(c,e,R*.55),g,w),add(c,e,R),add(add(c,e,R*.55),g,-w))}}}}
- box([0,-.001,0],[.114,.0068,.076],p=>add(roty(p,PLACE.note[2]),[PLACE.note[0],.749,PLACE.note[1]]));
+ box([0,-.001,0],[.114,.0100,.076],p=>add(roty(p,PLACE.note[2]),[PLACE.note[0],.7525,PLACE.note[1]]));
  // the cat, a little thinner than the real one
  {const k=1.16,o=[.50,.74,.50],T=p=>add(o,p,k),e=(c,r)=>ell(c,r.map(v=>v-.0035),T),t=(a,b,r)=>tube([a,b].map(T),(r-.0025)*k);
   e([.008,.062,-.008],[.106,.071,.080]);e([.064,.063,-.004],[.080,.067,.077]);e([.104,.068,0],[.084,.083,.087]);e([.150,.047,.002],[.066,.056,.074]);e([-.052,.062,.042],[.052,.058,.045]);e([-.100,.048,.066],[.042,.042,.037]);e([.112,.052,.062],[.066,.047,.038]);t([-.030,.074,.004],[-.104,.082,.056],.040);
@@ -31,7 +31,7 @@ function shapes(){const v=[],tri=(a,b,c)=>v.push(...a,...b,...c),quad=(a,b,c,d)=
  lathe([1.0,.7385,.29],[[0,.001],[.0925,.001],[.090,.011],[.055,.020],[.015,.025],[.008,.03],[.008,.12],[0,.12]]);
  // chair
  {const f=p=>add(roty(p,.42),[-.17,0,1.36]),hoop=(w,top)=>{const yc=top-w*.92,P=(x,y)=>f([x,y,.155+.2*(y-.43)]);return[P(-w,.43),...Array.from({length:9},(_,i)=>{const a=PI*(1-i/8);return P(w*Math.cos(a),yc+w*.92*Math.sin(a))}),P(w,.43)]};
-  lathe(f([0,0,0]),[[0,.42],[.197,.42],[.197,.44],[.15,.465],[0,.468]]);tube(hoop(.182,.905),.012,5);tube(hoop(.1,.8),.009,5)}
+  lathe(f([0,0,0]),[[0,.42],[.197,.42],[.197,.44],[.15,.465],[0,.468]]);tube(hoop(.182,.905),.012,5);tube(hoop(.1,.8),.0065,5)}
  return new Float32Array(v)}
 
 // ---- the lamp moves, so its shape is made again when the aim changes. a: -1..1

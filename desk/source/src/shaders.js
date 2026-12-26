@@ -118,7 +118,7 @@ const STEP=`int step_(ivec2 q){int id=idAt(q);return id==0?-1:id==3?10:id==4||id
 // which sheet each point of the bake belongs to, made once: 0 for the window, else the sheet + 1. The second layer stands under the first
 export const STEPS=HEAD+COMMON+STEP+`out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);gO=p.y/GH;o=vec4(float(step_(p-ivec2(GX,GY+gO*GH))+1)/255.);}`;
 export const SCENE=HEAD+COMMON+`
-uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec4 uBar;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
+uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec4 uBar;uniform vec3 uSock;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
 // DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
 #ifdef DRY
 #define uWet 0.
@@ -276,7 +276,7 @@ bool cloth(ivec2 q,ivec2 px){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.
  o=vec4(c*uExp,.35);return true;}
 #endif
 // SCENE is four programs: WHERE, then what lies outside, with CLOTH the curtains, and with ROOM the things in the room, which are drawn less often. Together they fill the picture
-bool onCloth(ivec2 q){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.5)*(2.855/F),e=clEd(w.y);return w.y<=2.42&&(w.x<=e.x&&w.x>CLL||w.x>=e.y&&w.x<CLR);}
+bool onCloth(ivec2 q){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.5)*(2.855/F),e=clEd(w.y);if(w.y>2.42||!(w.x<=e.x&&w.x>CLL||w.x>=e.y&&w.x<CLR))return false;if(w.y>.05)return true;bool l=w.x<e.y;float u=l?(w.x+1.5)/(e.x+1.5):(1.54-w.x)/(1.54-e.y);return w.y>.022-.008*sin(6.2832*(9.*u+.30*sin(u*5.-.45)+(l?.2:.6)));} // the hem hangs free of the floor, lower where a fold comes forward
 // The view moves with the pointer: each step of depth is a sheet that moves by whole points, uShift. Things stay in one piece: the cat is one sheet, and so is the monitor
 ivec2 inside(ivec2 q){return clamp(q,ivec2(-GX,-GY),ivec2(GW-GX-1,575));}
 ${STEP}
@@ -371,6 +371,9 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
 #else
  if(kind!=2)discard;}int id=idAt(q);
  vec3 alb=texelFetch(uGeo,q+ivec2(GX,GY+gO*3*GH),0).rgb;alb*=alb;vec4 nn=texelFetch(uGeo,q+ivec2(GX,GH+GY+gO*3*GH),0);vec3 n;n.xy=nn.xy*2.-1.;n.z=1.-abs(n.x)-abs(n.y);if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);
+ // the two switches of the socket: on, the upper end is in and shows its red mark; off, the lower end is in. uSock: left, right, and the power of the screen
+ float neon=0.;if(id==10&&q.x>373&&q.x<412&&q.y>357&&q.y<383)alb*=1.75; // it stands in the darkest place of the room, and white plastic must not turn into wood there
+ if(id==10&&q.y>364&&q.y<369)for(int i=0;i<2;i++){int a=q.x-(i==0?383:399),b=q.y-365;if(a>=0&&a<3){bool on=(i==0?uSock.x:uSock.y)>.5;alb=on?b==0?vec3(.72,.05,.03):b==3?vec3(.90,.86,.80):vec3(.66,.62,.58):b==0?vec3(.92,.88,.82):b==3?vec3(.10,.08,.10):vec3(.50,.46,.45);if(on&&b==0)neon=1.;}}
  // the desk calendar: a page on rings, with a red strip, the weather as a picture and the days in rows. uBar: the middle of its upper edge, which page, and how many points the foot of the page is up when somebody has touched it; the next page lies below
  if(id==12&&abs(float(q.x)-uBar.x)<13.&&abs(float(q.y)-uBar.y-9.)<13.){const int A[50]=int[50](0,460,562,0,460,562,0,460,562,0,32,546,260,112,1787,248,112,260,546,32,0,112,508,1020,1022,2047,2047,1022,0,0,112,508,1022,2047,1022,0,0,0,0,0,112,508,1022,2047,1022,0,0,0,0,0),B[50]=int[50](0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,292,584,146,292,0,0,0,0,0,112,224,496,96,128);
   ivec2 e=q-ivec2(uBar.xy)+ivec2(12,0);int up=int(round(abs(uBar.w)));bool under=e.y>18-up;if(up>0&&!under)e.y=int(float(e.y)*18./float(18-up)+.5);
@@ -448,11 +451,11 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
  // at sunset the cat's side to the room is in the cool light of the room, so that it does not drown in the red desk
  if(id==3){float w=smoothstep(.30,.12,uSunD.y)*(1.-uNight)*smoothstep(.15,-.45,dot(n,uSunD));irr*=mix(vec3(1.),vec3(.66,.86,1.36),w*.6);}
  if(id==11){float rm=pow(1.-max(dot(n,V),0.),2.2)*max(.25+n.y,0.)*(P.y>.445&&P.y<.48&&n.y>.5?.12:1.);irr+=rm*(uLampC*.40*smoothstep(1.5,.3,length(P-uLampP))+(uSky[0]+uSky[1])*.42+uSky[2]*.25+vec3(.030,.034,.060)*uNight);}
- vec3 c=max(alb,vec3(.0025))*irr+spec;if(uHov.x>0.&&(id==int(uHov.x)||id==int(uHov.y))&&abs(P.x-uHov.w)<(id==12?.08:.45))c+=uHov.z*((id==3?vec3(.20,.105,.045):vec3(.16,.12,.10))*pow(1.-max(dot(n,V),0.),1.6)+max(alb,.03)*.10);
+ vec3 c=max(alb,vec3(.0025))*irr+spec+vec3(.055,.004,.002)*neon/uExp;if(uHov.x>0.&&(id==int(uHov.x)||id==int(uHov.y))&&(int(uHov.x)!=10||P.y<.26&&P.y>.10&&P.z<.09&&abs(P.x-uHov.w)<.11)&&abs(P.x-uHov.w)<(id==12?.08:.45))c+=uHov.z*((id==3?vec3(.20,.105,.045):vec3(.16,.12,.10))*pow(1.-max(dot(n,V),0.),1.6)+max(alb,.03)*.10);
  if(id==13&&P.y>.735&&P.y<.79&&abs(P.x-KB.x)<.24&&abs(P.z-KB.y)<.095){float d=abs(P.x-KB.x);c+=alb*vec3(.55,.42,1.5)*(uKb.y*exp(-pow((d-uKb.x)/.045,2.))*2.2+uKb.z*.55)+vec3(.05,.035,.14)*uKb.z;for(int i=0;i<4;i++)if(uKeys[i].w>0.&&abs(P.x-uKeys[i].x)<.0105&&abs(P.z-uKeys[i].y)<.0095)c*=uKeys[i].z;}
  if(uBtn.z>.5){ivec2 e=q-ivec2(uBtn.xy);float d=length(vec2(e));if(abs(e.x)<=1&&(e.y==0||e.y==1)){c=e.y==1?vec3(.10,.012,.012)/uExp:mix(vec3(.16,.022,.020),vec3(1.9,.16,.10),uBtn.w)/uExp;}else if(d<9.)c+=(alb+.02)*vec3(1.4,.10,.07)*uBtn.w*exp(-d/2.6)/uExp;}
   // the screen has a point of its own for each column (221 is its left edge), so no letter loses a stroke
- if(id==5){int y0=int(floor(CY+(EYE.y-1.197)*F*iz+.5));ivec2 st=ivec2(clamp(q.x-221,0,111),clamp(q.y-y0,0,61));vec4 s=texelFetch(uScr,st,0);if(s.a>.5){o=vec4(itm(min(toLin(s.rgb)*uScB,1.)*.93),-iz-40.);return;}c=c*.8+toLin(s.rgb)*.9/uExp;}
+ if(id==5){int y0=int(floor(CY+(EYE.y-1.197)*F*iz+.5));ivec2 st=ivec2(clamp(q.x-221,0,111),clamp(q.y-y0,0,61));vec4 s=texelFetch(uScr,st,0)*uSock.z;if(s.a>.5){o=vec4(itm(min(toLin(s.rgb)*uScB,1.)*.93),-iz-40.);return;}c=c*.8+toLin(s.rgb)*.9/uExp;}
  // above the window no light comes in: rail, curtains and wall sink into the dark together, so the frame of the sign-in page has a quiet top
 #if GY>0
  c*=mix(.03,1.,smoothstep(0.,74.,float(q.y)));
