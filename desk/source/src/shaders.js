@@ -235,21 +235,25 @@ uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18
 #endif
 // SNOWS: flakes, the drift on the ledge and the ice on the panes. Snow is rare, so this one is built only when some is on its way
 // LEAN: SNOWS without falling rain, drips and the storm, none of which snow has. For browsers that stand still while they build: it takes about half the time
-#if defined(SPLIT)&&!defined(SNOWS)
+#if (defined(SPLIT)||defined(PANE))&&!defined(SNOWS)
 #define uSnow vec2(0.)
 #endif
+// VIEW and PANE: out in two programs, for any weather but snow. VIEW is all that stands outside, PANE what falls in front of it and what the glass shows. For browsers that stand still while they build: outW, the dearest one, is not needed there
 // WHERE says for each point which point of the bake it shows, whether the curtain, the room or the view outside is there, and what the search found, in whole numbers. The other programs of this family read it. So the long search is built once, and made only when something moved
 // SKYP and SEAP draw the sky and the water by themselves, and SPLIT reads both: three programs that are built side by side are ready long before one that has it all. The numbers go over as they are, bit by bit
 #ifdef WHERE
 #define ROOM
 out ivec2 wo;vec4 o;
-#elif defined(SKYP)||defined(SEAP)
+#elif defined(SKYP)||defined(SEAP)||defined(VIEW)
 out uvec4 wo;vec4 o;uniform highp isampler2D uWhere;
 #else
 out vec4 o;uniform highp isampler2D uWhere;
 #endif
 #ifdef SPLIT
 uniform highp usampler2D uSkyT,uSeaT;
+#endif
+#ifdef PANE
+uniform highp usampler2D uOutT;
 #endif
 vec3 lay(int i,ivec2 q){vec3 v=texelFetch(uLight,q+ivec2((i%3)*GW+GX,(i/3+gO*6)*GH+GY),0).rgb;return v*v*uScale[i];}
 float gD=20.;
@@ -450,7 +454,12 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
 #elif defined(SEAP)
   float hy=float(qq.y)-CY;if(hy<=-1.||hy>=(uView>1?90.:uView>0?62.:40.))discard;ivec2 k=q;q=qq;HZ q=k;wo=floatBitsToUint(vec4(itm(clamp(sea(qq,hy,hz),0.,.97)),1.));return;}
 #else
+#ifndef VIEW
   vec4 gs=vec4(.5,0,0,0);if(uGlsOn>.5){ivec2 g=qp-ivec2(138,50);if(g.x>=0&&g.y>=0&&g.x<344&&g.y<216)gs=texelFetch(uGls,g,0);}bool dr=gs.b>.5;
+#endif
+#ifdef PANE
+  vec4 vw=uintBitsToFloat(texelFetch(uOutT,px,0));vec3 c=vw.rgb;gInk=vw.a<-.5;gLeaf=vw.a<-1.5;gWood=vw.a<-2.5;
+#else
 
 #ifdef SPLIT
   vec3 c=uintBitsToFloat(texelFetch(uSkyT,px,0).rgb),
@@ -466,6 +475,10 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   if(uSnow.x>.004&&gD<19.){float t=1.-exp(-gD*uSnow.x*(.10+.30*vn(vec2(float(qq.x)*.012-uT*.16,float(qq.y)*.006+uT*.07))));c=mix(c,snowAir()*.92,t);if(t>.25)gInk=false;}
   c=medium(c,vec2(qq),gD);if(gD>19.&&uMed.y>.02){ // haze: brighter towards the sun, dull above the horizon, and a pale disc without rays
    float hk=smoothstep(.02,.35,uMed.y),d=length(vec2(qq)-uSunPx)/1.5,y=clamp(float(qq.y)/CY,0.,1.);c*=mix(vec3(1.),(mix(vec3(1.42,1.36,1.28),vec3(.74,.70,.78),smoothstep(-.1,1.05,y))+.35*exp(-d/80.)*(1.-uNight))*(.90+.20*bay((px+ivec2(uPan)).yx+3)),hk);if(uNight<.6&&d<8.6)c=mix(c,c*vec3(1.75,1.55,1.30),hk*(1.-uStorm));}
+#endif
+#ifdef VIEW
+  wo=floatBitsToUint(vec4(c,gInk?gLeaf?gWood?-3.:-2.:-1.:0.));return;}
+#else
   float gx=float(q.x),gy=float(q.y);vec3 rl=mix(vec3(.36,.42,.50),vec3(.115,.120,.185),uNight)+uAirS*2.+uNight*(vec3(.50,.25,.09)*smoothstep(190.,245.,gy)*.75+GLOW(vec3(.34,.16,.48))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.)*.75)+vec3(.9,.95,1.3)*uBolt;
 #ifndef LEAN
   if(MEDR>.005&&uFall>.5){float sh=sheet(vec2(q)),wv=.35+1.3*vn(vec2(gx*.011-uT*.9,uT*.45)),r=0.;
@@ -504,6 +517,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   if(uGlsOn>.5&&!dr){c=mix(c,rl*.62,gs.g*(.05+.07*smoothstep(225.,252.,gy)));}
   if(dr){if(gs.r<.5)c*=mix(.30,1.,gs.r*2.);else c=mix(c,max(c*1.25,rl*1.25+c*.35),(gs.r-.5)*2.*(gs.a<.3?.62:1.));gInk=false;}
   o=vec4(c,gInk?gLeaf?gWood?-3.:-2.:-1.:0.);return;}
+#endif
 #endif
 #else
  if(kind!=2)discard;}int id=idAt(q);
