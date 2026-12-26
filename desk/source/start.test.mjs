@@ -15,3 +15,9 @@ for(const [name,rule] of Object.entries(DRIVERS))test(`the scene comes when the 
  await p.goto(at);await p.waitForFunction(()=>window.desk?.info.phase=='live',null,{timeout:40000}).catch(()=>{});
  const i=await p.evaluate(()=>({phase:desk.info.phase,error:desk.info.error,loading:desk.info.loading,at:Math.round(performance.now())}));await p.close();
  if(i.error=='no graphics card')return t.skip('no graphics card here');assert.equal(i.phase,'live',JSON.stringify(i));t.diagnostic(`live after ${i.at} ms`)});
+// a fence that is never answered may hold the start for some seconds, but not for ever
+test('the scene comes whole when the driver never answers a fence',{timeout:75000},async t=>{const p=await browser.newPage({viewport:{width:1280,height:800}});
+ await p.addInitScript(()=>{const P=WebGL2RenderingContext.prototype;P.clientWaitSync=function(){return this.TIMEOUT_EXPIRED}});
+ await p.goto(at);await p.waitForFunction(()=>window.desk?.info.phase=='live'&&desk.info.whole,null,{timeout:45000}).catch(()=>{});
+ const i=await p.evaluate(()=>({phase:desk.info.phase,whole:desk.info.whole,error:desk.info.error,at:Math.round(performance.now())}));await p.close();
+ if(i.error=='no graphics card')return t.skip('no graphics card here');assert.equal(i.phase,'live',JSON.stringify(i));assert.ok(i.whole,JSON.stringify(i));t.diagnostic(`whole after ${i.at} ms`)});
