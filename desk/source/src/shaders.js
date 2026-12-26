@@ -200,6 +200,21 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);
    hi=max(hi,max(a,b));lo=min(lo,min(a>0?a:28,b>0?b:28));}
   else{hi=max(hi,int(v.r));lo=min(lo,int(v.g));}}
  o=vec4(hi,lo,0,0);}`;
+// SEEK: which sheet one sees at each point, from the near ones to the far ones, and where in the bake that is: -1 through the window, -2 a place that nothing covers now.
+// It goes RIM points further than the picture on each side, so that WHERE finds there what its neighbours see and does not have to search again for each of them
+export const RIM=19;
+const INSIDE=`ivec2 inside(ivec2 q){return clamp(q,ivec2(-GX,-GY),ivec2(GW-GX-1,575));}
+`,STEPOF=`uniform sampler2D uStep;int stepOf(ivec2 q){return int(texelFetch(uStep,q+ivec2(GX,GY+gO*GH),0).r*255.+.5)-1;}
+`;
+export const SEEK=HEAD+COMMON+INSIDE+STEPOF+`uniform vec2 uShift[28];uniform float uTwo;uniform sampler2D uBounds;out int so;
+void sheets(ivec2 p,out ivec2 q,out int a,inout int b){q=inside(p);gO=0;a=stepOf(q);if(uTwo>.5){gO=1;b=stepOf(q);}}
+int seek(ivec2 p,out ivec2 q){ivec2 r=ivec2(texelFetch(uBounds,(inside(p)+ivec2(GX,GY))/${BLOCK},0).rg);
+ int hi=min(27,r.x),lo=max(2,r.y-3),a=0,b=-3;ivec2 l=ivec2(0);
+ for(int j=0;j<26;j++){int i=hi-j;if(i<lo)break;ivec2 s=ivec2(uShift[i]);if(j==0||s!=l){l=s;sheets(p+s,q,a,b);}if(a==i){gO=0;return i;}if(b==i){gO=1;return i;}
+  if(uTwo>.5&&b<0&&a>i&&a-i<4){vec2 m=texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).rg;if(m.r>.5&&m.g>.5){gO=0;return -2;}}} // a small thing stood here, right on another that nobody has seen
+ if(lo>2||hi<2)sheets(p+ivec2(uShift[2]),q,a,b);
+ gO=0;if(a<0)return -1;if(uTwo>.5&&b<0&&texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).r<.5){gO=1;return -1;}return -2;}
+void main(){ivec2 q;int i=seek(ivec2(gl_FragCoord.xy)-${RIM}+ivec2(uCrop),q);so=(q.x+512)|(q.y+512)<<12|gO<<24|(i+2)<<25;}`;
 export const SCENE=HEAD+COMMON+`
 uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec4 uBar;uniform vec3 uSock;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
 // DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
@@ -382,23 +397,17 @@ bool cloth(ivec2 q,ivec2 px){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.
 // SCENE is four programs: WHERE, then what lies outside, with CLOTH the curtains, and with ROOM the things in the room, which are drawn less often. Together they fill the picture
 bool onCloth(ivec2 q){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.5)*(2.855/F),e=clEd(w.y);if(w.y>2.42||!(w.x<=e.x&&w.x>CLL||w.x>=e.y&&w.x<CLR))return false;if(w.y>.05)return true;bool l=w.x<e.y;float u=l?(w.x+1.5)/(e.x+1.5):(1.54-w.x)/(1.54-e.y);return w.y>.022-.008*sin(6.2832*(9.*u+.30*sin(u*5.-.45)+(l?.2:.6)));} // the hem hangs free of the floor, lower where a fold comes forward
 // The view moves with the pointer: each step of depth is a sheet that moves by whole points, uShift. Things stay in one piece: the cat is one sheet, and so is the monitor
-ivec2 inside(ivec2 q){return clamp(q,ivec2(-GX,-GY),ivec2(GW-GX-1,575));}
-${STEP}
-uniform sampler2D uStep;int stepOf(ivec2 q){return int(texelFetch(uStep,q+ivec2(GX,GY+gO*GH),0).r*255.+.5)-1;} // from STEPS: the search asks for it at each step
-// which sheet one sees at a point, from the near ones to the far ones, and where in the picture that is: -1 through the window, -2 a place that nothing covers now
-uniform float uTwo;uniform sampler2D uBounds;
-void sheets(ivec2 p,out ivec2 q,out int a,inout int b){q=inside(p);gO=0;a=stepOf(q);if(uTwo>.5){gO=1;b=stepOf(q);}}
-int seek(ivec2 p,out ivec2 q){ivec2 r=ivec2(texelFetch(uBounds,(inside(p)+ivec2(GX,GY))/${BLOCK},0).rg);
- int hi=min(27,r.x),lo=max(2,r.y-3),a=0,b=-3;ivec2 l=ivec2(0);
- for(int j=0;j<26;j++){int i=hi-j;if(i<lo)break;ivec2 s=ivec2(uShift[i]);if(j==0||s!=l){l=s;sheets(p+s,q,a,b);}if(a==i){gO=0;return i;}if(b==i){gO=1;return i;}
-  if(uTwo>.5&&b<0&&a>i&&a-i<4){vec2 m=texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).rg;if(m.r>.5&&m.g>.5){gO=0;return -2;}}} // a small thing stood here, right on another that nobody has seen
- if(lo>2||hi<2)sheets(p+ivec2(uShift[2]),q,a,b);
- gO=0;if(a<0)return -1;if(uTwo>.5&&b<0&&texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).r<.5){gO=1;return -1;}return -2;}
+${INSIDE}${STEP}
+${STEPOF}
+#ifdef WHERE
+uniform highp isampler2D uSeek;int seen(ivec2 p,out ivec2 q){int v=texelFetch(uSeek,p-ivec2(uCrop)+${RIM},0).r;q=ivec2(v&4095,v>>12&4095)-512;gO=v>>24&1;return(v>>25)-2;} // what SEEK found
+#endif
+uniform float uTwo;
 void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=false;
 #ifdef WHERE
  q=inside(q0);
- if(uSlid>.5&&seek(q0,q)<-1){ // it shows what stands next to it and further back
-  int own=stepOf(q),far=own;for(int s=1;s<20&&far>=own-1;s++)for(int k=0;k<4;k++){ivec2 t;int was=gO,b=seek(q0+(k==0?ivec2(s,0):k==1?ivec2(-s,0):k==2?ivec2(0,s):ivec2(0,-s)),t);if(k==3&&t.y<401&&q0.y+int(uShift[6].y)>=401){gO=was;continue;} /* on the floor it never takes the wall above */if(b>-2&&b<far&&(b>-1||uTwo<.5&&far==own)){far=b;q=t;}else gO=was;}} // the view through the window only when nothing else was found first
+ if(uSlid>.5&&seen(q0,q)<-1){ // it shows what stands next to it and further back
+  int own=stepOf(q),far=own;for(int s=1;s<=${RIM}&&far>=own-1;s++)for(int k=0;k<4;k++){ivec2 t;int was=gO,b=seen(q0+(k==0?ivec2(s,0):k==1?ivec2(-s,0):k==2?ivec2(0,s):ivec2(0,-s)),t);if(k==3&&t.y<401&&q0.y+int(uShift[6].y)>=401){gO=was;continue;} /* on the floor it never takes the wall above */if(b>-2&&b<far&&(b>-1||uTwo<.5&&far==own)){far=b;q=t;}else gO=was;}} // the view through the window only when nothing else was found first
  qs=q-ivec2(uCrop-uPan); // for the grain, which stays with the thing
 #if GX>99
  // the leaves of the two large plants swing on their stalks, the tips later and further. uLf: fern now and a moment ago, monstera now and a moment ago
