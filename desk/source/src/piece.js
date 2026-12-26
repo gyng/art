@@ -6,7 +6,7 @@ export const about={name:'desk',title:'Desk',version:'@version@',decorative:true
  clock:c('Clock',{cycle:'Fast day',hold:'Stay at this hour',singapore:'Singapore time, now',local:'My time, now'},'cycle'),
  hour:n('Hour',0,24,.05,null,own),speed:n('Speed',.25,4,.25,1),
  weather:c('Weather',{fair:'Fair',shower:'Sun shower',after:'After the rain',rain:'Rain',storm:'Storm',haze:'Haze',snow:'Snow'},null,own),blend:n('Blend',0,4,.05,null,own),wind:n('Wind',0,1,.05,null,own),
- view:c('View',{bay:'Marina Bay',port:'Pasir Panjang port'},'bay'),
+ view:c('View',{bay:'Marina Bay',port:'Pasir Panjang port',street:'A street in Joo Chiat'},'bay'),
  curtainLeft:n('Left curtain',0,1,.02,0),curtainRight:n('Right curtain',0,1,.02,0),lamp:s('Lamp',true),metal:c('Metal of the lamp',{bronze:'Bronze',silver:'Silver'},'bronze'),plug:s('The switches of the socket react to a click',true,host),views:s('The photo on the desk and the picture on the wall change the view',true,host),
  sound:s('Sound',false),volume:n('Volume',0,1,.05,1),
  palette:o('Palette',null,own),dither:c('Dither',{none:'None',coarse:'Coarse grid',blue:'Film grain',dots:'Print dots',lines:'Scan lines'},null,own),pixels:s('Pixel look',true),fps:c('Pictures a second when the view turns',{30:'30',60:'60',72:'72',120:'120',144:'144',screen:'As many as the screen'},'60'),
