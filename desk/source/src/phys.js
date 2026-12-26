@@ -57,7 +57,7 @@ export function kopi(){const n2=N*N,m2=M*M,h=new Float32Array(n2),hv=new Float32
 
 export function world(seed=1){let acc=0,rs=seed*7919%2147483647||1;const rnd=()=>(rs=rs*48271%2147483647)/2147483647;const ev=[];
  const W={t:0,ev,kopi:kopi(),
-  s:{sq:sp(17,.20),head:sp(9,.5),nod:sp(8,.45),lean:sp(6,.75),rise:sp(7.5,.52),ear:sp(27,.11),ear2:sp(23,.12),aim:sp(8.5,.26),tilt:sp(10,.30),orch:sp(5.2,.13),fern:sp(4.3,.13),mon:sp(3.3,.14),tree:sp(2.7,.20),tap:sp(46,.10),bright:sp(9,.42),dip:sp(12,.32),nd:sp(7.7,.58,1.5),spoon:sp(30,.12),corner:sp(9,.16)},page:{f:0,v:0},paw:{x:0,to:0,left:0},
+  s:{sq:sp(17,.20),head:sp(9,.5),nod:sp(8,.45),lean:sp(6,.75),rise:sp(7.5,.52),ear:sp(27,.11),ear2:sp(23,.12),aim:sp(8.5,.26),tilt:sp(10,.30),orch:sp(5.2,.13),fern:sp(4.3,.13),mon:sp(3.3,.14),tree:sp(2.7,.20),tap:sp(46,.10),bright:sp(9,.42),dip:sp(12,.32),nd:sp(7.7,.58,1.5),cal:sp(13,.20),spoon:sp(30,.12),corner:sp(9,.16)},page:{f:0,v:0},paw:{x:0,to:0,left:0},
   tail:{a:new Float32Array(8),v:new Float32Array(8)},idle:null,heat:1,lampOn:1,purr:0,purrTo:0,held:0,
   // the spoon: angle, speed and what the hand asks for
   sp:{on:false,ph:0,om:0,ask:0,hand:null,k:0,rho:.016,out:false,last:-9,gl:0,gx:0,gz:0,n:0,x:0,z:0},

@@ -23,7 +23,9 @@ const watch=()=>{clearInterval(looks);looks=setInterval(()=>{const l=d_().loadin
  const all=l.of&&l.done==l.of;b.firstChild.textContent=(!l.of||!l.pictures&&all?'Loading the pictures':all?'Drawing the first picture':`Preparing the graphics, ${l.done} of ${l.of}`)+(l.seconds>12?'. The first visit takes longest':'');b.setAttribute('aria-valuenow',l.of?Math.round(100*l.done/l.of):0);b.querySelector('b').style.width=(l.of?100*l.done/l.of:0)+'%'},250)};
 // Without a graphics card the browser needs seconds for the first picture and shows few after it, so a person has to ask for it
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),d_=()=>piece.desk.info;
-const piece=window.piece=mount($('place'),{files:Object.fromEntries(about.files.map(f=>[f,'./'+f])),state:v.state,options:{...options(),fit:'scene',intro:'fade',fade:false,shade:false,lockAfter:300,...room&&{room}},on(e){
+// the moment that index.html has chosen, or null
+const first=window.opening??null;
+const piece=window.piece=mount($('place'),{files:Object.fromEntries(about.files.map(f=>[f,'./'+(f=='still.webp'&&first!==null?`still-${first}.webp`:f)])),state:v.state,options:{...options(),opening:first,fit:'scene',intro:'fade',fade:false,shade:false,lockAfter:300,...room&&{room}},on(e){
  if(e.type=='ready'){const live=piece.desk.info.phase=='live';window.ok=live;why(live);$('open').hidden=embed||!live}
  if(e.type=='failed'){why(false);watch()}
  if(e.type=='option'){v[e.name]=e.value;if(e.name=='blend')v.weather=null;if(e.name=='hour')v.clock='hold';write()}

@@ -118,7 +118,7 @@ const STEP=`int step_(ivec2 q){int id=idAt(q);return id==0?-1:id==3?10:id==4||id
 // which sheet each point of the bake belongs to, made once: 0 for the window, else the sheet + 1. The second layer stands under the first
 export const STEPS=HEAD+COMMON+STEP+`out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);gO=p.y/GH;o=vec4(float(step_(p-ivec2(GX,GY+gO*GH))+1)/255.);}`;
 export const SCENE=HEAD+COMMON+`
-uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec3 uBar;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
+uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec4 uBar;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
 // DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
 #ifdef DRY
 #define uWet 0.
@@ -299,7 +299,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
 #ifdef WHERE
  q=inside(q0);
  if(uSlid>.5&&seek(q0,q)<-1){ // it shows what stands next to it and further back
-  int own=stepOf(q),far=own;for(int s=1;s<20&&far>=own-1;s++)for(int k=0;k<4;k++){ivec2 t;int was=gO,b=seek(q0+(k==0?ivec2(s,0):k==1?ivec2(-s,0):k==2?ivec2(0,s):ivec2(0,-s)),t);if(b>-2&&b<far&&(uTwo<.5||b>-1)){far=b;q=t;}else gO=was;}}
+  int own=stepOf(q),far=own;for(int s=1;s<20&&far>=own-1;s++)for(int k=0;k<4;k++){ivec2 t;int was=gO,b=seek(q0+(k==0?ivec2(s,0):k==1?ivec2(-s,0):k==2?ivec2(0,s):ivec2(0,-s)),t);if(b>-2&&b<far&&(b>-1||uTwo<.5&&far==own)){far=b;q=t;}else gO=was;}} // the view through the window only when nothing else was found first
  qs=q-ivec2(uCrop-uPan); // for the grain, which stays with the thing
 #if GX>99
  // the leaves of the two large plants swing on their stalks, the tips later and further. uLf: fern now and a moment ago, monstera now and a moment ago
@@ -380,10 +380,12 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
 #else
  if(kind!=2)discard;}int id=idAt(q);
  vec3 alb=texelFetch(uGeo,q+ivec2(GX,GY+gO*3*GH),0).rgb;alb*=alb;vec4 nn=texelFetch(uGeo,q+ivec2(GX,GH+GY+gO*3*GH),0);vec3 n;n.xy=nn.xy*2.-1.;n.z=1.-abs(n.x)-abs(n.y);if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);
- if(id==6&&length(vec2(q)-uBar.xy)<10.6){vec2 b=vec2(q)-uBar.xy;float r=length(b);alb=r>9.7?vec3(.20,.12,.05):vec3(.62,.53,.40);for(int i=0;i<5;i++){float a=(float(i)-2.)*.97;ivec2 e=ivec2(floor(b-vec2(sin(a),-cos(a))*6.9+vec2(2.5)));if(e.x<0||e.y<0||e.x>4||e.y>4)continue;int R5=0;
-   if(i==0)R5=e.y==0?30:e.y==2?15:e.y==4?30:0;else if(i==1)R5=e.y==0||e.y==4?21:e.y==2?31:14;else if(i==2)R5=e.y==1?12:e.y==2?30:e.y==3?31:0;else if(i==3)R5=e.y==0?14:e.y==1?31:e.y==3?21:e.y==4?10:0;else R5=e.y==0?6:e.y==1?12:e.y==2?31:e.y==3?6:12;
-   if(((R5>>(4-e.x))&1)==1)alb=i==0?vec3(.30,.20,.13):i==1?vec3(.62,.24,.03):i==2?vec3(.20,.17,.27):i==3?vec3(.07,.13,.33):vec3(.36,.07,.30);}
-  float a=(uBar.z-2.)*.97;vec2 d=vec2(sin(a),-cos(a));float t=dot(b,d),w=abs(b.x*d.y-b.y*d.x);if(t>-3.&&t<5.2&&w<.62||r<1.3)alb=vec3(.055,.025,.03);}
+ // the desk calendar: a page on rings, with a red strip, the weather as a picture and the days in rows. uBar: the middle of its upper edge, which page, and how many points the foot of the page is up when somebody has touched it; the next page lies below
+ if(id==12&&abs(float(q.x)-uBar.x)<13.&&abs(float(q.y)-uBar.y-9.)<13.){const int A[50]=int[50](0,460,562,0,460,562,0,460,562,0,32,546,260,112,1787,248,112,260,546,32,0,112,508,1020,1022,2047,2047,1022,0,0,112,508,1022,2047,1022,0,0,0,0,0,112,508,1022,2047,1022,0,0,0,0,0),B[50]=int[50](0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,292,584,146,292,0,0,0,0,0,112,224,496,96,128);
+  ivec2 e=q-ivec2(uBar.xy)+ivec2(12,0);int up=int(round(abs(uBar.w)));bool under=e.y>18-up;if(up>0&&!under)e.y=int(float(e.y)*18./float(18-up)+.5);
+  if(e.x>=0&&e.x<24&&e.y>=0&&e.y<19){alb=under?vec3(.44,.39,.33):e.y>0&&e.y<4?vec3(.50,.045,.05):e.y==18||e.x==23?vec3(.46,.40,.33):vec3(.74,.68,.58);if(e.y==0)alb=(e.x&3)==1||(e.x&3)==2?vec3(.10,.08,.10):vec3(.60,.55,.48);
+   ivec2 k=e-ivec2(2,6);int g=int(uBar.z);if(!under&&k.x>=0&&k.x<11&&k.y>=0&&k.y<10){int b=1<<(10-k.x);if((A[g*10+k.y]&b)!=0)alb=g==1?vec3(.72,.22,.02):g==0?vec3(.34,.24,.20):g==4?vec3(.13,.10,.20):vec3(.25,.27,.40);if((B[g*10+k.y]&b)!=0)alb=g==4?vec3(.74,.40,.02):vec3(.05,.17,.45);}
+   if(!under&&e.x>14&&e.x<22&&(e.x&1)==1&&e.y>5&&e.y<16&&(e.y&1)==0)alb=e.x==21?vec3(.58,.09,.07):vec3(.30,.26,.27);}}
  // the face, pixel by pixel: closed eyes, nose, mouth, and one eye that opens
  if(id==3&&q.x<390&&q.y>282&&q.y<296){bool two=uCatB.w>.3||uFx.w>.5||uCat.z>.9;for(int k=0;k<2;k++){ivec2 e=q-(k==0?ivec2(379,287):ivec2(365,290));if(e.x<0||e.x>5)continue;bool op=k==0?uCat.z>.35||two:two;
    if(!op){if(e.y==(e.x==5?0:e.x==0||e.x==4?1:2))alb=vec3(.035,.012,.010);continue;}e.y+=e.x>3?1:0;
