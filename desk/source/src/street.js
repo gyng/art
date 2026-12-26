@@ -18,6 +18,17 @@ export function street(){const n4=W*H,d=new Uint8Array(n4*3*4);let lim=null;
  for(const[x,g,t,k]of[[20,16,122,0],[60,12,120,2],[96,18,124,0],[150,14,121,4],[176,20,125,0],[222,13,120,1],[246,17,124,0],[286,12,121,0],[301,16,125,2],[352,20,122,0],[376,11,119,4],[500,14,121,0],[530,20,124,1],[580,16,121,0]])far(0,x,g,t,k,.5,150);
  // ---- the houses
  const open=new Set(),glow=(x,y,k)=>Math.exp(-((x-26)**2+((y-206)*1.15)**2)/170)*1.0;
+ // the room behind an open window: a wall in its own colour, dark by day and lit by the lamp under the ceiling at night, curtains that are pushed aside, and one of four things that somebody keeps there
+ const inside=(q,a,x,y,g,foot,s,mid)=>{const v=Math.floor(hs(s,71)*4),wall=[P.cream,P.sky,P.mint,P.terra][Math.floor(hs(s,72)*4)],lx=g>>1,l=Math.exp(-((x-lx)**2*1.6+(y-169)**2)/(mid?210:150)),p=(f,b,e=l)=>q(a+x,y,f,b,0,0,e),fl=foot-(mid?4:2);
+  if(x==lx&&y<167)return p(P.iron,.1,0);if(Math.abs(x-lx)<2&&y==167)return p(P.lamp,.7,1);if(x==lx&&y==168)return p(P.lamp,1,1);
+  if(x==0||x==g-1||y<178&&(x==1||x==g-2)&&y%5<3)return q(a+x,y,P.white,(x+y)%3?.55:.25,1.2,.6,l*.7);if(y==164)return p(P.dark,.1,0);
+  if(mid&&y>=foot-10&&(y==foot-10||y==foot-1||x%2==0))return q(a+x,y,P.iron,.3,3,3,l*.15);if(y>=fl)return p(P.ox,.35,l*.8);
+  const c=x-lx,h=fl-y;
+  if(v==0){if(c>=0&&h<11)return p(h==10||h%4==0?P.ochre:[P.red,P.blue,P.sun,P.green][(x*3+h)%4],h%4==0?.2:.35)}
+  else if(v==1){if(h<3&&Math.abs(c)<2)return p(P.terra,.6);if(h>=2&&h<9&&Math.abs(c)<=(h<4?1:3)&&hs(x+s,y)<.72)return p(P.leaf,.3+.5*hs(y,x+s),Math.max(l,.25))}
+  else if(v==2){const m=c+1;if(h>=8&&h<12&&m>=0&&m<3)return p(h>10||m==0&&h>9?P.iron:P.skin,h>10?.1:.6,Math.max(l,.4));if(h<8&&m>=-1&&m<4)return p([P.ice,P.red,P.sun,P.lilac][s%4],m==-1?.3:.55,Math.max(l,.35))}
+  else if(h>7&&h<13&&c>-4&&c<0)return p(h==8||h==12||c==-3||c==-1?P.ochre:P.blue,.45);
+  p(wall,y<166?.02:.12+.05*hs(x,y))};
  const house=k=>{const x0=XH(k),[wall,shut,trim,arch,jack]=HOUSE[ORDER[k%8]],q=(x,y,f,g,ry,rx,a)=>put(1,x0+x,y,f,g,ry,rx,a),id=k*7;
   // the roof leans towards the middle of the picture as it goes back; a wall that keeps fire off the neighbour stands out of it
   const lean=(330-x0)/330*7,sh=y=>Math.round(lean*(147-y)/19);
@@ -37,7 +48,7 @@ export function street(){const n4=W*H,d=new Uint8Array(n4*3*4);let lim=null;
     if(edge){q(a+x,y,shut==P.white||shut==P.pale?P.white:shut,.85,E(y));continue}
     if(y<163)q(a+x,y,x%3==2||y==160?shut:P.glass,x%3==2||y==160?.6:s,ry,rx);else if(y==163)q(a+x,y,shut,.8,ry,rx);
     else{const half=g/2,c=x<half?x:g-1-x,seam=x==Math.floor(half)-(g%2?0:1)&&g%2==0||g%2&&x==Math.floor(half);
-     if(op){if(x<2||x>g-3)q(a+x,y,shut,x<2?.3:.5,ry,rx);else q(a+x,y,P.glass,1,ry,rx)}
+     if(op)inside(q,a,x,y,g,foot,id+w,mid)
      else if(seam||y==173)q(a+x,y,shut,seam?.05:.7,ry,rx);else if(c==0)q(a+x,y,shut,.75,ry,rx);else q(a+x,y,(y&1)?P.slit:shut,(y&1)?s:.62,ry,rx)}}
    if(op)for(let y=164;y<foot;y++)for(const x of[-3,-2,g+1,g+2])q(a+x,y,shut,(y&1)?.25:.65,E(y));
    // below the short ones a panel of flowered tiles

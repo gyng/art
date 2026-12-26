@@ -290,8 +290,10 @@ vec3 wheelC(int k,vec3 hz){vec3 b=toLin(vec3(.25,.13,.32));if(k==4)return mix(b*
 vec4 land(ivec2 p){return texelFetch(uLand,p,0);}
 // The water: it mirrors the sky above the horizon, the more of the high dark sky the nearer it is. Ripples get wider towards us. Sun and moon lay a path of glints on it, towers and lamps stand in it as broken streaks
 vec3 sea(ivec2 q,float hy,vec3 hz){vec2 Q=vec2(q);
- // the street has no water: here is what its wet road mirrors, the fronts in broken upright streaks
- if(uView>1){float e=Q.y-236.;if(e<0.||uWet<.02)return vec3(0);float x=Q.x+round((vn(vec2(Q.y*.7-uT*.9,Q.x*.05))-.5)*(1.+e*.12));vec3 a=vec3(0);for(int i=0;i<3;i++)a+=min(land(ivec2(int(x)+32,int(231.-e*1.5)-i*3+58)).rgb,vec3(1.2));return a/3.*mix(1.,1.5,uNight)*(.55+.45*step(.42,vn(vec2(Q.x*.16,Q.y*1.1-uT*.6))));}
+ // the street has no water: here is what its wet road mirrors. In the puddles the fronts stand on their heads, and only a ripple moves them; on the rough wet ground between them each light is drawn out into a long upright streak
+ if(uView>1){float e=Q.y-237.;if(e<0.||uWet<.02)return hz;float wv=vn(vec2(Q.x*.05+uT*.25,Q.y*.42-uT*.8))-.5,pud=smoothstep(.56,.66,vn(vec2(Q.x*.024+4.,Q.y*.085))+.10*uWet-.05);int x=int(Q.x+round(wv*(1.4+e*.04)))+32;float y=234.-e*1.2;
+  vec3 m=min(land(ivec2(x,int(y+round(wv*2.))+58)).rgb,vec3(1.2)),a=vec3(0);float w=0.;for(int i=0;i<10;i++){float d=float(i)*5.-32.,g=exp(-abs(d)/(d<0.?15.:10.));int Y=int(min(y+d,234.));vec3 c=min(land(ivec2(x,Y+58)).rgb,vec3(1.2));a+=c*c*c*g;w+=g;}
+  a=pow(a/w,vec3(1./3.));a*=mix(vec3(1.),smoothstep(.07,.40,max(a.r,max(a.g,a.b)))*vec3(1.35)+vec3(.07,.12,.26),uNight)*(.86+.14*vn(vec2(Q.x*.7,Q.y*.35-uT*.6)));return mix(a,m*1.1,pud*.8)*mix(1.,1.25,uNight);}
  float f=clamp(hy/36.,0.,1.),wind=clamp(.35+uGustL*.3,.3,1.);vec3 s=mix(skyC(vec2(Q.x,CY-3.-hy*3.4)),hz,min(.25+uStorm*1.5,.9));
  vec3 w=s*mix(vec3(.80),vec3(.30,.40,.46),sqrt(f))+toLin(vec3(.10,.24,.28))*f*.35*(1.-uNight);w=mix(w,vec3(.007,.009,.024)+s*.28,uNight);
  w*=cloudShade(Q);float r=vn(vec2(Q.x/(2.2+hy*.42)+uT*.30+uT*wind*.2,Q.y*1.27-uT*.55));w*=.84+.20*step(.40,r)+.26*step(.70,r);
@@ -327,7 +329,7 @@ rf=w;c=mix(c,w,mix(1.,smoothstep(-2.,5.,hy),min(uRain*2.,1.)));gD=mix(mix(14.,5.
    if(y>5.5&&y<8.5||pil){vec3 v=toLin(y<6.6?vec3(.44,.34,.42):vec3(.27,.19,.29));v*=mix(1.,.40,uNight);v=mix(v,hz,.10*(1.-uNight));if(uWet>.01&&y<6.6){float a=smoothstep(.45,.8,vn(vec2(float(X)*.19,5.)));v+=uWet*(hz*.30*(1.-uNight)+vec3(1.,.52,.20)*.30*a*uNight);}if(!pil&&y<6.6)v=mix(v,snowLie(1.),smoothstep(.1,.5,uSnow.y));c=itm(clamp(v,0.,.97));gD=dk;continue;}}
   vec4 t=land(p);if(l==2&&uGustL>.0){ivec2 s=ivec2(int(round(sin(uT*2.1+float(q.y)*.55+floor(float(q.x)/14.)*2.)*uGustL)),0);vec4 m=land(p+s);if(abs(m.a-9.)<.5||abs(t.a-9.)<.5&&m.a>5.5)t=m;} // laundry in the wind
   if(l==0&&t.a<.5&&q.x>302&&q.x<396&&q.y>175&&q.y<196){float e=0.;for(int i=0;i<4;i++){float k=land(p+ivec2(i==0?1:i==1?-1:0,i==2?1:i==3?-1:0)).a;if(abs(k-10.)<.5||abs(k-15.)<.5)e=1.;}if(e>.5){c=mix(c,itm(vec3(.030,.018,.050)),.55);gD=2.2;}}
-  if(uView>1&&l==1&&uWet>.02&&abs(t.a-67.)<.5)t.rgb=mix(t.rgb,rf,uWet*mix(.30,.72,uNight));
+  if(uView>1&&l==1&&uWet>.02&&abs(t.a-67.)<.5)t.rgb=mix(t.rgb,rf,uWet*mix(.44,.82,uNight));
   if(t.a<.5||l==0&&q.y>230)continue;if(abs(t.a-10.)<.5||abs(t.a-15.)<.5){c=t.rgb;gD=2.2;gInk=false;continue;}c=t.a>13.5&&t.a<14.5?mix(c,t.rgb,.5):t.rgb;gLeaf=l==2&&abs(t.a-20.)<.5;gInk=gLeaf||abs(t.a-13.)<.5;gD=dk;}
  return c;}
 // The cloth of a day curtain: light comes through it, less where it lies in two or three layers. On it: the soft shadow of the frame, the limbs and the leaves, the sun as a bright spot, and at night the town as dim colours
