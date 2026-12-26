@@ -448,7 +448,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
  // at sunset the cat's side to the room is in the cool light of the room, so that it does not drown in the red desk
  if(id==3){float w=smoothstep(.30,.12,uSunD.y)*(1.-uNight)*smoothstep(.15,-.45,dot(n,uSunD));irr*=mix(vec3(1.),vec3(.66,.86,1.36),w*.6);}
  if(id==11){float rm=pow(1.-max(dot(n,V),0.),2.2)*max(.25+n.y,0.)*(P.y>.445&&P.y<.48&&n.y>.5?.12:1.);irr+=rm*(uLampC*.40*smoothstep(1.5,.3,length(P-uLampP))+(uSky[0]+uSky[1])*.42+uSky[2]*.25+vec3(.030,.034,.060)*uNight);}
- vec3 c=max(alb,vec3(.0025))*irr+spec;if(uHov.x>0.&&(id==int(uHov.x)||id==int(uHov.y))&&abs(P.x-uHov.w)<.45)c+=uHov.z*((id==3?vec3(.20,.105,.045):vec3(.16,.12,.10))*pow(1.-max(dot(n,V),0.),1.6)+max(alb,.03)*.10);
+ vec3 c=max(alb,vec3(.0025))*irr+spec;if(uHov.x>0.&&(id==int(uHov.x)||id==int(uHov.y))&&abs(P.x-uHov.w)<(id==12?.08:.45))c+=uHov.z*((id==3?vec3(.20,.105,.045):vec3(.16,.12,.10))*pow(1.-max(dot(n,V),0.),1.6)+max(alb,.03)*.10);
  if(id==13&&P.y>.735&&P.y<.79&&abs(P.x-KB.x)<.24&&abs(P.z-KB.y)<.095){float d=abs(P.x-KB.x);c+=alb*vec3(.55,.42,1.5)*(uKb.y*exp(-pow((d-uKb.x)/.045,2.))*2.2+uKb.z*.55)+vec3(.05,.035,.14)*uKb.z;for(int i=0;i<4;i++)if(uKeys[i].w>0.&&abs(P.x-uKeys[i].x)<.0105&&abs(P.z-uKeys[i].y)<.0095)c*=uKeys[i].z;}
  if(uBtn.z>.5){ivec2 e=q-ivec2(uBtn.xy);float d=length(vec2(e));if(abs(e.x)<=1&&(e.y==0||e.y==1)){c=e.y==1?vec3(.10,.012,.012)/uExp:mix(vec3(.16,.022,.020),vec3(1.9,.16,.10),uBtn.w)/uExp;}else if(d<9.)c+=(alb+.02)*vec3(1.4,.10,.07)*uBtn.w*exp(-d/2.6)/uExp;}
   // the screen has a point of its own for each column (221 is its left edge), so no letter loses a stroke

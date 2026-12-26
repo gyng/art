@@ -6,7 +6,7 @@ const SCALE=[0.3885,0.263,1.2372,0.0606,0.2319,0.1351,0.0676,0.0702,0.0691,0.119
 // where the things on the desk stand: x, z and turn. bake/place.mjs hands the same numbers to the bake
 const PLACE={mug:[.205,.665],kb:[-.215,.75,-.12],mouse:null,news:[.405,.808,-.36],tissue:[.60,.835,.55],note:[-.735,.62,.26],sticky:1};
 const PAL='09090b 100d18 191327 261b44 372768 4c3082 6a409c 8a5ab8 3a1a34 5a2650 7e3568 9e468c c25c94 e48cae 54201f 86302f b8483c ea6854 f4895a fba45c ffc47c ffdca4 ffefc8 3a1f1c 5e3426 86502f b07842 c8683a 4a3450 80587c a8929e d8c4c0 1c2a54 34508e 6284bc a8c4e4 1b3a2c 3e7448 86efac 7dd3fc 47552b 98984a 6b4c40 94735c bb9a80 10261f 2a5a40 74a04a 2c3444 4b586c 7c8a9c b3bfcb'.split(' ').map(h=>[0,2,4].map(i=>parseInt(h.substr(i,2),16)/255));
-const CAL=[445,255],BTN=[299,293];
+const CAL=[204,283],BTN=[299,293];
 const DIAL=['haze','sun','cloud','rain','storm'],WX=[[.80,0,0,1,.05,0],[.565,0,0,0,.25,0],[.40,.26,0,0,.45,0],[.30,.74,.55,0,.60,0],[.235,1,1,0,1,1]]; // cloud limit, dark base, rain, haze, wind, lightning
 // odds for each month: storm in the afternoon, squall before dawn, sun shower, haze
 const ODDS=m=>m>=10||m==0?[.25,.03,.14,0]:m<3?[.12,.02,.12,0]:m<7?[.15,.16,.12,0]:[.12,.13,.10,.07];
