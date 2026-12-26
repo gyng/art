@@ -8,7 +8,7 @@ export const about={name:'desk',title:'Desk',version:'@version@',decorative:true
  weather:c('Weather',{fair:'Fair',shower:'Sun shower',after:'After the rain',rain:'Rain',storm:'Storm',haze:'Haze'},null,own),blend:n('Blend',0,4,.05,null,own),wind:n('Wind',0,1,.05,null,own),
  curtainLeft:n('Left curtain',0,1,.02,0),curtainRight:n('Right curtain',0,1,.02,0),lamp:s('Lamp',true),metal:c('Metal of the lamp',{bronze:'Bronze',silver:'Silver'},'bronze'),
  sound:s('Sound',false),volume:n('Volume',0,1,.05,1),
- palette:o('Palette',null,own),dither:c('Dither',{none:'None',coarse:'Coarse grid',blue:'Film grain',dots:'Print dots',lines:'Scan lines'},null,own),pixels:s('Pixel look',true),
+ palette:o('Palette',null,own),dither:c('Dither',{none:'None',coarse:'Coarse grid',blue:'Film grain',dots:'Print dots',lines:'Scan lines'},null,own),pixels:s('Pixel look',true),fps:c('Pictures a second when the view turns',{30:'30',60:'60',72:'72',120:'120',144:'144',screen:'As many as the screen'},'60'),
  fit:c('Shape',{panel:'Cut around the monitor and the cat',scene:'The whole room'},'panel',host),fade:s('The foot fades into the page',true,host),shade:s('A darker place at the upper left for a name',true,host),safe:o('The part of the place that stays free of words, as [left, top, right, bottom] from 0 to 1, or a function of width and height',null,{...own,...host}),background:o('Colour of the page',"#09090b",host),
  occasion:c('Occasion',{date:'By date',none:'None',national:'National Day',labour:'Labour Day',newyear:"New Year's Eve"},'date'),
  opening:n('The moment at the start, the number of a still',0,7,1,null,{...own,...host}),
@@ -35,7 +35,7 @@ export function mount(place,{files,state=null,on,options={},test}={}){
  // from one state to the next. The words on the monitor stay while somebody is only at the button
  const go=k=>{const was=shown;if(k===was)return;shown=k;if(was=='boost'||k===null&&was&&act[was]&&was!='attend')d.notice('reset');else if(act[was]&&!act[k])d.notice('leave');if(says&&(k===null||k=='busy'||k=='boost')){says=false;d.setNotice(null)}if(k&&act[k])d.notice(act[k]);else if(k){says=true;d.setNotice(k)}};let says=false;
  let want=state;
- d=mountDesk(canvas,{files:{geo:at(FILES[0]),light:at(FILES[1]),tree:at(FILES[2]),still:at(FILES[3]),geo2:at2(4),light2:at2(5)},opening:v.opening??undefined,clock:v.hour===null?v.clock:v.hour%24,weather:sky(),look:look(),occasion:v.occasion,metal:v.metal,pixel:v.pixels,fit:v.fit=='scene'?'scene':undefined,safe:v.safe||undefined,fade:v.fade,intro:v.intro,name:v.shade,background:v.background,lock:v.lockAfter||0,texts:{...said,...welcome&&{welcome}},played:{...T.playedRefused&&{refused:T.playedRefused},...T.playedDown&&{down:T.playedDown}},room:v.room||undefined,lite:v.still||undefined,...test,
+ d=mountDesk(canvas,{files:{geo:at(FILES[0]),light:at(FILES[1]),tree:at(FILES[2]),still:at(FILES[3]),geo2:at2(4),light2:at2(5)},opening:v.opening??undefined,clock:v.hour===null?v.clock:v.hour%24,weather:sky(),look:look(),occasion:v.occasion,metal:v.metal,pixel:v.pixels,fps:v.fps,fit:v.fit=='scene'?'scene':undefined,safe:v.safe||undefined,fade:v.fade,intro:v.intro,name:v.shade,background:v.background,lock:v.lockAfter||0,texts:{...said,...welcome&&{welcome}},played:{...T.playedRefused&&{refused:T.playedRefused},...T.playedDown&&{down:T.playedDown}},room:v.room||undefined,lite:v.still||undefined,...test,
   tell(type,x){if(gone)return;if(type=='ready'&&!x.still||type=='ready'&&d&&d.info.phase=='live')first();tell({type,...x});if(type=='ready'||type=='failed')settle()}});
  // the still says it as well, while the scene is not there
  const hint=()=>d.setNotice(SAY.includes(want)?want:null);hint();
@@ -50,7 +50,7 @@ export function mount(place,{files,state=null,on,options={},test}={}){
  const hand=()=>{timers.forEach(clearTimeout);timers=[60,900,3600].map(t=>setTimeout(seen,t))};addEventListener('pointerup',hand);canvas.addEventListener('wheel',hand,{passive:true});
  return{ready,
   set(x){if(gone)return;check(x,false);const has=(...k)=>k.some(k=>k in x);x={...x};if(x.weather!==undefined&&!('blend' in x))x.blend=null;if(x.clock&&x.clock!='hold'&&!('hour' in x))x.hour=null;Object.assign(v,x);if(x.hour!=null)v.clock='hold';if(has('sound'))loud();if(has('volume'))d.sound.volume=v.volume;
-   if(has('palette','dither'))d.look(look());if(has('pixels'))d.pixel(v.pixels);if(has('occasion'))d.occasion(v.occasion);if(has('metal'))d.metal(v.metal);if(has('weather','blend'))d.weather(sky());if(x.hour!=null)d.hour(v.hour%24);else if(has('clock'))d.clock(v.clock);
+   if(has('palette','dither'))d.look(look());if(has('pixels'))d.pixel(v.pixels);if(has('fps'))d.fps(v.fps);if(has('occasion'))d.occasion(v.occasion);if(has('metal'))d.metal(v.metal);if(has('weather','blend'))d.weather(sky());if(x.hour!=null)d.hour(v.hour%24);else if(has('clock'))d.clock(v.clock);
    if(!up)return;if(has('speed'))d.speed(v.speed);if(has('wind'))d.wind(v.wind);if(has('curtainLeft','curtainRight'))d.curtains(v.curtainLeft,v.curtainRight);if(has('lamp'))d.lamp(v.lamp)},
   show(k){if(gone)return;known(k);if(up)go(k);else{want=k;hint()}},pause(){if(!gone)d.hold(true)},resume(){if(!gone)d.hold(false)},
   destroy(){if(gone)return;gone=true;timers.forEach(clearTimeout);removeEventListener('pointerup',hand);d.destroy();box.remove();settle()},
