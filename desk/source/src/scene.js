@@ -66,13 +66,16 @@ export function mountDesk(canvas,opt={}){
   heard_();if(mute&&!progs[n].u)await rest(id,30);/* the page shows how far it is before the next wait */const f=progs[n].f;if(f){progs[n].f=null;while(!gl.isContextLost()&&gl.clientWaitSync(f,0,0)==gl.TIMEOUT_EXPIRED)await rest(id,8);gl.deleteSync(f)}if(!progs[n].u)names(n)};
  // has: it may be drawn. grown: how far it has faded in. need: somebody wants it now; it comes when it is ready, or at once in a picture that stands still
  const has=n=>on_[n]!==undefined,grown=n=>{const t=on_[n];return t===undefined?0:t<0?1:ss(0,1,(performance.now()-t)/600)};
- const need=(...l)=>{let ok=true;for(const n of l)if(!has(n)){if(still()){if(!progs[n])link(n);names(n);on_[n]=-1;continue}ok=false;if(!progs[n]){link(n);heard_();const id=run;linked(id,n).then(()=>{on_[n]=performance.now()}).catch(x=>{if(x!==HALT)fail(x)})}}return ok};
+ // two pictures later, and when the driver has finished with them
+ const drew=async id=>{const t=tick,e=performance.now()+400;while(tick<t+2&&performance.now()<e)await rest(id,8);const a=performance.now();await fence(id);await rest(id,performance.now()-a>30?20:0)};
+ // the snow is drawn once in one point before it may be seen, so that the driver builds it before the flakes come and not with the first of them
+ const need=(...l)=>{let ok=true;for(const n of l)if(!has(n)){if(still()){if(!progs[n])link(n);names(n);on_[n]=-1;continue}ok=false;if(!progs[n]){link(n);heard_();const id=run;linked(id,n).then(async()=>{if(n=='outS'&&R){R.warm=n;await drew(id)}on_[n]=performance.now()}).catch(x=>{if(x!==HALT)fail(x)})}}return ok};
  // the room comes in over the still when its programs have drawn once, with the light in the air and the glow; until then the view does not turn
  let fadeEnd=0,inAt=-1,used=-1e9;/* the dearest program waits for a pause of the hands; the still, which shows the same rain, stands so long */const typing=()=>performance.now()-used<400&&performance.now()-startAt<6000;const inK=()=>inAt<0?1:inAt==0?0:Math.min(1,(performance.now()-inAt)/350),clear_=()=>{if(covered&&rev>=1&&inK()>=1&&performance.now()>=fadeEnd)bare()};
- async function later(id,list){const drawn=async()=>{const t=tick,e=performance.now()+400;while(tick<t+2&&performance.now()<e)await rest(id,8);const a=performance.now();await fence(id);await rest(id,performance.now()-a>30?20:0)};
+ async function later(id,list){
   for(const n of list)if(!progs[n]){link(n);await rest(id)}heard_();
   for(const n of list){if(!has(n)){await linked(id,n);if(n=='outW')for(let k=0;k<60&&performance.now()-used<1500;k++)await rest(id,250); // the dearest one waits until nobody types, but not for ever
-   if(gl.isContextLost())return;on_[n]=n=='lamp'||INSIDE.indexOf(n)>3?-1:performance.now();R.warm=n;await drawn()}if(n=='mug'&&inAt==0)inAt=performance.now()}
+   if(gl.isContextLost())return;on_[n]=n=='lamp'||INSIDE.indexOf(n)>3?-1:performance.now();R.warm=n;await drew(id)}if(n=='mug'&&inAt==0)inAt=performance.now()}
   await more(id);whole_=true;if(!playing)once()}
  // the second layer, what stands behind the near things: only a turned view shows it
  async function more(id){if(!files.geo2||!files.light2||R.two)return;if(!img.geo2){const[a,b]=await Promise.all([load(files.geo2),load(files.light2)]).catch(x=>{console.warn('Desk scene: without its second layer:',x);return[]});await rest(id);if(!b)return;img.geo2=a;img.light2=b}await fill(id,'geo',img.geo.h,img.geo2);await fill(id,'light',img.light.h,img.light2);R.two=1}
@@ -277,7 +280,7 @@ export function mountDesk(canvas,opt={}){
   if(!full&&(by[0]||by[1])){const[dx,dy]=by,o=R.base2;gl.bindFramebuffer(gl.READ_FRAMEBUFFER,R.base.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,o.fb);const a=Math.max(0,dx),b=Math.max(0,dy),c=Math.min(w,w+dx),e=Math.min(h,h+dy);gl.blitFramebuffer(a,b,c,e,a-dx,b-dy,c-dx,e-dy,gl.COLOR_BUFFER_BIT,gl.NEAREST);R.base2=R.base;R.base=o;
    gl.enable(gl.SCISSOR_TEST);for(const n of [OUT,'cloth',...ROOMS]){if(!has(n))continue;for(const [m,t] of n=='out'||n=='outW'||n=='outS'?[['sky',R.skyT],['sea',R.seaT],[n,R.base]]:[[n,R.base]]){use(m,U);if(dx){gl.scissor(dx>0?w-dx:0,0,Math.abs(dx),h);pass(t)}if(dy){gl.scissor(0,dy>0?h-dy:0,w,Math.abs(dy));pass(t)}}}gl.disable(gl.SCISSOR_TEST)}
   if(full||!(tick&1)||L.rain>.02||L.snow>.02||L.bolt>.01||jump||train>-300||rpm>.03||down&&down.h&&down.h.k=='cloth')outside();
-  if(fresh1=='outW'&&OUT!=fresh1){dot1();use('outW',U);pass(R.base);gl.disable(gl.SCISSOR_TEST)}
+  if((fresh1=='outW'||fresh1=='outS')&&OUT!=fresh1){dot1();use(fresh1,U);pass(R.base);gl.disable(gl.SCISSOR_TEST)}
   {if(!sr.same)R.scrN=(R.scrN||0)+1;const cat=[U.uCat,U.uCatB,U.uFx,U.uTail,U.uHov].flat(),all=[L.ex,L.night,L.sc,L.sun.d,U.uSky,lampC,pose.h,pose.d,U.uScrC,U.uFlash,U.uKb,U.uBtn,U.uKeys,U.uDrops,U.uPage,U.uNod,U.uLf,U.uBar,U.uSock,U.uHov,U.uSpA,U.uSpB,U.uMk,L.bolt,st.wet].flat(),hard=[R.scrN,R.pg,gw?R.gk:0,R.clothV,L.sc[0]+L.sc[2]>.002?wt:0];
    if(moved('kRoom',all,.012)|moved('kHard',hard,0))R.todo=2;const catN=moved('kCat',cat,.02);
    const nR=ROOMS.filter(has).length;if(!nR);else if(full||R.inner!==R.base||R.nR!=nR){R.inner=R.base;R.nR=nR;indoors(()=>pass(R.base));R.todo=0}else{gl.enable(gl.SCISSOR_TEST);let top=-1;if(R.todo>0){R.todo--;top=R.half=1-(R.half||0);indoors(()=>top?cut(-GX,-GY,W,296+GY):cut(-GX,296,W,H-296))}if(catN){indoors(()=>{if(top!=1)cut(346,232,128,64);if(top!=0)cut(346,296,128,37)})}gl.disable(gl.SCISSOR_TEST)}R.fresh=false}
