@@ -43,7 +43,7 @@ export function mountDesk(canvas,opt={}){
  const still=()=>stopped||quiet.matches||!!opt.still&&!playing;
  const listen=[],on=(e,n,f,o)=>{e.addEventListener(n,f,o);listen.push([e,n,f,o])};
  // The still that stands in would hide a fault, so a fault always speaks: in the console, in info.phase and info.error
- let phase='loading',error=null;const fail=x=>{phase='failed';error=String(x&&x.message||x||'unknown');tell('failed',{message:error});console.error('Desk scene stopped, the still stands in:',x);snd.stop();up=false;R=null;canvas.style.opacity='0';poster();if(performance.now()-liveAt>6e4)fails=0;if(!fails++)redo(5000)};
+ let phase='loading',error=null;const fail=x=>{run++;/* a start that is still under way ends at its next step, or its next error would cover this one */if(gl&&gl.isContextLost())x=Error('the WebGL context was lost');phase='failed';error=String(x&&x.message||x||'unknown');tell('failed',{message:error});console.error('Desk scene stopped, the still stands in:',x);snd.stop();up=false;R=null;canvas.style.opacity='0';poster();if(performance.now()-liveAt>6e4)fails=0;if(!fails++)redo(5000)};
  // A start that fails is tried once more. A lost context comes back by its own event, so that is waited for
  let startAt=0,fails=0,liveAt=1e12,redoAt=0;const redo=ms=>{clearTimeout(redoAt);redoAt=setTimeout(()=>{if(dead||phase!='failed'&&phase!='still')return;if(gl&&gl.isContextLost())redo(5000);else start()},ms)};
 
@@ -342,7 +342,7 @@ export function mountDesk(canvas,opt={}){
    lean=opt.opening!=null&&!!files.still&&!still()&&opt.fit!='scene';if(lean)poster();await rest(id);weather(clock,null);const wet=st.wet>0||st.W[1]>.69||st.W[2]>0||st.W[5]>0,hr=hourAt(clock),dark=hr<7.2||hr>17.8,first=still()?[...FIRST,...INSIDE,...LATER]:[...FIRST,...lean?['lampM']:INSIDE,...wet?['outW','glass']:[],...dark?['star']:[]];
    const go=prepare(id,first);go.catch(()=>{});
    if(!img){net=new AbortController();const [geo,light,tree]=await Promise.all([load(files.geo,net.signal),load(files.light,net.signal),loadTree(files.tree,net.signal)]);if(dead||id!==run)return;img={geo,light,tree}}
-   if(!await go||!await build(id)){R=null;if(dead||id!==run)return;if(!gl){phase='still';error='no graphics card';console.warn('Desk scene: no WebGL2 on a graphics card, the still stands in');poster();if(!fails++)redo(5000)}else fail('the scene could not be built');return}
+   if(!await go||!await build(id)){if(dead||id!==run)return;R=null;if(!gl){phase='still';error='no graphics card';console.warn('Desk scene: no WebGL2 on a graphics card, the still stands in');poster();if(!fails++)redo(5000)}else fail('the scene could not be built');return}
    if(lean&&!covered&&!still()){for(const n of INSIDE)if(!progs[n])link(n);for(const n of INSIDE){await linked(id,n);on_[n]=-1}lean=false}inAt=lean?0:-1;
    if(still()&&opt.time===undefined&&quiet.matches&&(mode=='cycle'||mode=='hold'))clock=DUSK;st.auto=st.cov=null;weather(clock,null);await rest(id);rev=1;await oneByOne(id);render(clock,true);await fence(id);await rest(id);
    up=true;phase='live';liveAt=performance.now();built=Object.keys(progs);clearTimeout(late);tell('ready',{still:still()});
@@ -478,7 +478,7 @@ const tapPane=g=>{if(st.wet<.05||still())return;wipeAt(g[0],g[1],9);loose(2,g[0]
  on(host,'wheel',e=>{if(!up||!R||e.ctrlKey)return;const h=pick(toQ(e));if(!h||h.k!='baro')return;e.preventDefault();const x=cl((st.wx?st.wx.x:S.nd.x)+cl(e.deltaY,-60,60)*.006,0,4);st.wx={x};if(still())once();else wake()},{passive:false});
  on(window,'pointercancel',()=>{if(down&&down.h&&down.h.k=='cloth')dr.drop(down.h.s);down=null;if(wo.sp.hand!==null)wo.letGo();st.drag=false});
  for(const e of ['keydown','pointerdown'])on(window,e,()=>{used=performance.now()});on(document,'visibilitychange',()=>{PC.away();last=performance.now()/1000;wake();if(!document.hidden)again(true)});on(quiet,'change',()=>still()?once():wake());
- on(canvas,'webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0;fail('the WebGL context was lost')});on(canvas,'webglcontextrestored',start);
+ on(canvas,'webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0;if(phase!='failed')fail('the WebGL context was lost')});on(canvas,'webglcontextrestored',start);
  const ro=new ResizeObserver(()=>{if(covered)cover();if(R&&(still()||stopped||!playing))once()});ro.observe(canvas);const io=new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;PC.away();last=performance.now()/1000;wake();if(seen)again(true)});io.observe(canvas);
  const ready=start().catch(fail).then(()=>up);
  return{ready,
