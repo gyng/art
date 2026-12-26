@@ -188,8 +188,18 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  if(l==0&&(f<13||f==30||f==31)&&uNight<.9){int s=int(sign(uSunPx.x-float(q.x)));float e=texelFetch(uCity,p+ivec2(s,0),0).r<.002?1.:f==3?.8:0.;v=mix(v,mix(vec3(1.,.50,.34),vec3(.95,.93,.90),uNoon)*.85,e*.62*(1.-uNight)*(1.-uStorm)*smoothstep(-.02,.08,uSunD.y)*(1.-.55*uNoon));}
  v+=vec3(.30,.11,.05)*uNight*exp(-pow((hy-88.)/34.,2.))*.30;o=vec4(itm(clamp(v,0.,.97)),float(f));}`;
 const STEP=`int step_(ivec2 q){int id=idAt(q);return id==0?-1:id==3?10:id==4||id==5||id==16?7:int(clamp((invZ(q)-.26)/.0185+2.,2.,27.));}`;
+export const BLOCK=16; // points in a block of the map of bounds
 // which sheet each point of the bake belongs to, made once: 0 for the window, else the sheet + 1. The second layer stands under the first
-export const STEPS=HEAD+COMMON+STEP+`out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);gO=p.y/GH;o=vec4(float(step_(p-ivec2(GX,GY+gO*GH))+1)/255.);}`;
+export const STEPS=HEAD+COMMON+STEP+`out vec4 o;uniform int uAxis,uReach;uniform float uTwo;uniform sampler2D uSource;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);
+ if(uAxis==0){gO=p.y/GH;o=vec4(float(step_(p-ivec2(GX,GY+gO*GH))+1)/255.);return;}
+ // First across both layers, then down the rows. An empty span keeps hi at zero.
+ bool x=uAxis==1;int start=(x?p.x:p.y)*${BLOCK},end=min(start+${BLOCK}+uReach,x?GW:GH),hi=0,lo=28;
+ for(int i=max(0,start-uReach);i<end;i++){ivec2 q=x?ivec2(i,p.y):ivec2(p.x,i);vec2 v=texelFetch(uSource,q,0).rg;
+  if(x){int a=int(v.r*255.+.5)-1,b=uTwo>.5?int(texelFetch(uSource,q+ivec2(0,GH),0).r*255.+.5)-1:-1;
+   hi=max(hi,max(a,b));lo=min(lo,min(a>0?a:28,b>0?b:28));}
+  else{hi=max(hi,int(v.r));lo=min(lo,int(v.g));}}
+ o=vec4(hi,lo,0,0);}`;
 export const SCENE=HEAD+COMMON+`
 uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec4 uBar;uniform vec3 uSock;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
 // DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
@@ -376,9 +386,13 @@ ivec2 inside(ivec2 q){return clamp(q,ivec2(-GX,-GY),ivec2(GW-GX-1,575));}
 ${STEP}
 uniform sampler2D uStep;int stepOf(ivec2 q){return int(texelFetch(uStep,q+ivec2(GX,GY+gO*GH),0).r*255.+.5)-1;} // from STEPS: the search asks for it at each step
 // which sheet one sees at a point, from the near ones to the far ones, and where in the picture that is: -1 through the window, -2 a place that nothing covers now
-uniform float uTwo;
-int seek(ivec2 p,out ivec2 q){ivec2 l=ivec2(99);int a=0,b=-3;for(int i=27;i>1;i--){ivec2 s=ivec2(uShift[i]);if(s!=l){l=s;q=inside(p+s);gO=0;a=stepOf(q);if(uTwo>.5){gO=1;b=stepOf(q);}}if(a==i){gO=0;return i;}if(b==i){gO=1;return i;}
+uniform float uTwo;uniform sampler2D uBounds;
+void sheets(ivec2 p,out ivec2 q,out int a,inout int b){q=inside(p);gO=0;a=stepOf(q);if(uTwo>.5){gO=1;b=stepOf(q);}}
+int seek(ivec2 p,out ivec2 q){ivec2 r=ivec2(texelFetch(uBounds,(inside(p)+ivec2(GX,GY))/${BLOCK},0).rg);
+ int hi=min(27,r.x),lo=max(2,r.y-3),a=0,b=-3;ivec2 l=ivec2(0);
+ for(int j=0;j<26;j++){int i=hi-j;if(i<lo)break;ivec2 s=ivec2(uShift[i]);if(j==0||s!=l){l=s;sheets(p+s,q,a,b);}if(a==i){gO=0;return i;}if(b==i){gO=1;return i;}
   if(uTwo>.5&&b<0&&a>i&&a-i<4){vec2 m=texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).rg;if(m.r>.5&&m.g>.5){gO=0;return -2;}}} // a small thing stood here, right on another that nobody has seen
+ if(lo>2||hi<2)sheets(p+ivec2(uShift[2]),q,a,b);
  gO=0;if(a<0)return -1;if(uTwo>.5&&b<0&&texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).r<.5){gO=1;return -1;}return -2;}
 void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=false;
 #ifdef WHERE
