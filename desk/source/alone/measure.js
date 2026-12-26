@@ -1,0 +1,52 @@
+// ?measure shows on the page what the scene costs on this computer. It only reads and counts, and it sends nothing. Without ?measure it does nothing
+if (new URLSearchParams(location.search).has('measure')) {
+  const G = WebGL2RenderingContext.prototype, wrap = (n, f) => { const o = G[n]; G[n] = function (...a) { return f.call(this, o, a); }; };
+  let own = false; const links = [], slow = [], tasks = [], kinds = {}; let gl = null, time = null, inFrame = false, draws = 0, shown = [], cost = [], js = [], first = 0, done = 0;
+  // the order in which the scene links its programs gives their names (info.programs)
+  wrap('linkProgram', function (o, [p]) { gl = this; const e = { p, at: performance.now(), ms: null }; links.push(e); return o.call(this, p); });
+  // a call that holds the page for longer than 8 ms: the driver did something at once that should have waited
+  for (const n of ['getProgramParameter', 'getShaderInfoLog', 'getUniformLocation', 'readPixels', 'getBufferSubData', 'clientWaitSync', 'texSubImage2D', 'texImage2D', 'drawArrays', 'drawArraysInstanced', 'drawElements'])
+    wrap(n, function (o, a) {
+      const t = performance.now(), r = o.apply(this, a), d = performance.now() - t;
+      if (n === 'getProgramParameter' && a[1] === 0x91B1 && r) { const e = links.find(e => e.p === a[0]); if (e && e.ms === null) { e.ms = performance.now() - e.at; done = performance.now(); } }
+      if (d > 8) { const e = links.find(e => e.p === a[0]); slow.push([n, e ? links.indexOf(e) : '', Math.round(t), Math.round(d)]); }
+      if (inFrame && n.startsWith('draw')) draws++;
+      return r;
+    });
+  // only one timer can run at a time. When the scene starts one itself, its answers are used
+  wrap('beginQuery', function (o, a) { if (!mine) { if (open) { this.endQuery(a[0]); this.deleteQuery(open); open = null; } own = true; theirs.add(a[1]); } return o.apply(this, a); });
+  wrap('getQueryParameter', function (o, a) { const r = o.apply(this, a); if (theirs.has(a[0]) && a[1] === this.QUERY_RESULT) { cost.push(r / 1e6); theirs.delete(a[0]); } return r; });
+  let mine = false, open = null; const theirs = new Set();
+  const ask = window.requestAnimationFrame.bind(window), waiting = [];
+  window.requestAnimationFrame = f => ask(t => {
+    if (!gl || gl.isContextLost()) return f(t);
+    time ??= gl.getExtension('EXT_disjoint_timer_query_webgl2')?.TIME_ELAPSED_EXT ?? 0;
+    open = time && !own && waiting.length < 30 ? gl.createQuery() : null; if (open) { mine = true; gl.beginQuery(time, open); mine = false; }
+    inFrame = true; draws = 0; const a = performance.now(); f(t); const d = performance.now() - a; inFrame = false; const q = open; open = null; if (q) gl.endQuery(time);
+    if (draws) { first ||= performance.now(); shown.push(t); js.push(d); if (q) waiting.push(q); } else if (q) gl.deleteQuery(q);
+    while (waiting.length && gl.getQueryParameter(waiting[0], gl.QUERY_RESULT_AVAILABLE)) { const w = waiting.shift(); cost.push(gl.getQueryParameter(w, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(w); }
+    for (const l of [shown, js, cost]) while (l.length > 90) l.shift();
+  });
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) tasks.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch {}
+  const mid = (l, k = .5) => l.length ? [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * k))] : null, n1 = v => v === null ? 'not measured' : v.toFixed(1) + ' ms';
+  const report = hlsl => {
+    const d = window.desk, i = d?.info ?? {}, names = i.programs ?? [], x = gl?.getExtension('WEBGL_debug_renderer_info'), c = document.querySelector('canvas'), gaps = shown.slice(1).map((t, k) => t - shown[k]);
+    const text = gl?.getExtension('WEBGL_debug_shaders');
+    return { version: window.piece && document.title, renderer: x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER) ?? null, phase: i.phase, error: i.error, level: i.level,
+      window: `${innerWidth} x ${innerHeight}, scale ${devicePixelRatio}`, canvas: c && `${c.width} x ${c.height}`, picture: i.w && `${i.w} x ${i.h}`,
+      compileMs: done ? Math.round(done - links[0].at) : null, firstPictureMs: Math.round(first), gpuMs: mid(cost), gpuMs95: mid(cost, .95), scriptMs: mid(js), betweenPicturesMs: mid(gaps),
+      longTasks: tasks, slowCalls: slow, parallelCompile: !!gl?.getExtension('KHR_parallel_shader_compile'),
+      programs: links.map((e, k) => ({ name: names[k] ?? k, readyAfterMs: e.ms === null ? null : Math.round(e.ms), ...hlsl && text && gl.isProgram(e.p) && { translated: gl.getAttachedShaders(e.p).map(s => text.getTranslatedShaderSource(s)) } })) };
+  };
+  window.measure = report; // for the console: measure() and, with the shaders as the driver gets them, measure(true)
+  addEventListener('DOMContentLoaded', () => {
+    const box = document.createElement('div'), pre = document.createElement('pre'), b = document.createElement('button'), h = document.createElement('button');
+    box.dataset.quiet = ''; box.style.cssText = 'position:fixed;left:8px;top:8px;z-index:9;padding:10px 12px;background:#000d;color:#fff;font:13px/18px ui-monospace,Consolas,monospace;border-radius:6px'; pre.style.cssText = 'margin:0 0 8px;font:inherit;white-space:pre-wrap;max-width:560px';
+    b.textContent = 'Copy the report'; b.onclick = async () => { const t = JSON.stringify(report(), null, 1); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { console.log(t); b.textContent = 'See the console'; } };
+    h.textContent = 'Save with shaders'; h.style.marginLeft = '8px'; h.onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(report(true), null, 1)], { type: 'application/json' })); a.href = u; a.download = 'desk-measure.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
+    box.append(pre, b, h); document.body.append(box);
+    setInterval(() => { const r = report(), worst = tasks.reduce((a, t) => Math.max(a, t[1]), 0), g = r.betweenPicturesMs;
+      pre.textContent = [`Graphics     ${r.renderer ?? 'none yet'}`, `State        ${r.phase}${r.error ? ' (' + r.error + ')' : ''}, level ${r.level} (0 is everything)`, `Window       ${r.window}`, `Canvas       ${r.canvas}, drawn at ${r.picture ?? '-'}`, `Compile      ${r.compileMs === null ? 'the browser does not tell' : r.compileMs + ' ms'} for ${links.length} programs`, `First moving picture after ${r.firstPictureMs} ms`,
+        `Graphics time of a picture  ${n1(r.gpuMs)}, slow ones ${n1(r.gpuMs95)}`, `Script time of a picture    ${n1(r.scriptMs)}`, `Pictures in a second        ${g ? (1000 / g).toFixed(0) : '-'}`, `The page was held ${tasks.length} times, longest ${worst} ms; ${slow.length} slow graphics calls`].join('\n'); }, 500);
+  });
+}

@@ -12,6 +12,7 @@ The room is a path-traced 3D model. The page mixes its light live, adds sky, sea
 - Many things in the picture react to a click or a tap: the sun and the moon, the cat, the glass, the lamp, the curtains, the barometer, the monitor, the ships.
 - The view turns with the mouse, wherever it is on the page: far left shows the orchid, far right the lamp and the curtain. A finger and a page with reduced motion do not turn it.
 - The three drawers of the desk open and shut with a click. The left one is for writing things, the middle one for paper, the right one for odds and ends. Each new opening shows another arrangement (`src/drawers.js`). The things are a small relief seen from above (`src/things.js`), so they all have the view and the scale of the room. What is loose slides or rolls when a drawer moves, and stays where it stops (`src/loose.js`). Some of them answer to a click.
+- Add `?measure` to the address to see what the scene costs on your computer. It sends nothing anywhere.
 - A system that asks for less motion gets a picture that stands still.
 - A machine that is too slow or too busy gets a picture that stands still. The scene tries again after 5, 15 and 45 seconds, then each minute, and at once after a click.
 
