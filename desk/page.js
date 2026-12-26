@@ -14,7 +14,7 @@ const write=()=>{const p=new URLSearchParams(),r=v=>typeof v=='number'?String(+v
 let v=read();const options=()=>{const o={};for(const k in v)if(k!='state')o[k]=v[k];o.palette=v.palette?PALETTES[v.palette][1].split(' ').map(x=>'#'+x):null;return o};
 // Without a graphics card the browser needs seconds for the first picture and shows few after it, so a person has to ask for it
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),d_=()=>piece.desk.info;
-const piece=window.piece=mount($('place'),{files:Object.fromEntries(about.files.map(f=>[f,'./'+f])),state:v.state,options:{...options(),fit:'scene',fade:false,shade:false,lockAfter:300,...room&&{room}},on(e){
+const piece=window.piece=mount($('place'),{files:Object.fromEntries(about.files.map(f=>[f,'./'+f])),state:v.state,options:{...options(),fit:'scene',intro:'glitch',fade:false,shade:false,lockAfter:300,...room&&{room}},on(e){
  if(e.type=='ready'){const live=piece.desk.info.phase=='live';window.ok=live;$('why').hidden=live||embed;$('play').hidden=d_().error!='no graphics card'||calm.matches;$('open').hidden=embed||!live}
  if(e.type=='option'){v[e.name]=e.value;if(e.name=='blend')v.weather=null;if(e.name=='hour')v.clock='hold';write()}
  if(e.type=='sound')v.sound=e.on;show()}});

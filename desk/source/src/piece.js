@@ -12,9 +12,10 @@ export const about={name:'desk',title:'Desk',version:'@version@',decorative:true
  fit:c('Shape',{panel:'Cut around the monitor and the cat',scene:'The whole room'},'panel',host),fade:s('The foot fades into the page',true,host),shade:s('A darker place at the upper left for a name',true,host),safe:o('The part of the place that stays free of words, as [left, top, right, bottom] from 0 to 1, or a function of width and height',null,{...own,...host}),background:o('Colour of the page',"#09090b",host),
  occasion:c('Occasion',{date:'By date',none:'None',national:'National Day',labour:'Labour Day',newyear:"New Year's Eve"},'date'),
  opening:n('The moment at the start, the number of a still',0,7,1,null,{...own,...host}),
+ intro:c('While the scene is built',{plain:'Nothing, then the still',glitch:'The still as a bad reception, with a bar on the monitor'},'plain',host),
  still:s('Only the still picture, for example for a person who asks for less motion',false,host),
  lockAfter:n('Seconds until the monitor locks itself',10,86400,1,null,{...own,...host}),texts:o('Words on the monitor',null,{...own,...host}),room:o('A wider bake',null,{...own,...host})}};
-const LATER=['still','opening','fit','safe','fade','shade','background','lockAfter','texts','room']; // only at mount
+const LATER=['still','intro','opening','fit','safe','fade','shade','background','lockAfter','texts','room']; // only at mount
 const hex=v=>typeof v=='string'&&/^#[0-9a-f]{6}$/i.test(v),plain=v=>!!v&&typeof v=='object'&&!Array.isArray(v);
 const OTHER={safe:v=>typeof v=='function'||Array.isArray(v)&&v.length==4&&v.every(x=>typeof x=='number'&&x>=0&&x<=1)&&v[0]<v[2]&&v[1]<v[3],palette:v=>Array.isArray(v)&&v.length>1&&v.length<53&&v.every(hex),background:hex,texts:v=>plain(v)&&Object.entries(v).every(([k,x])=>['expired','refused','down','welcome','playedRefused','playedDown'].includes(k)&&/^[A-Z0-9 ]{1,15}$/.test(x)),room:v=>plain(v)&&v.w>0&&v.x>=0&&Array.isArray(v.scale)};
 const wrong=(k,v)=>{const a=Object.hasOwn(about.options,k)?about.options[k]:null;if(!a)return`Desk has no option "${k}"`;if(v===null&&a.nullable)return'';
@@ -34,7 +35,7 @@ export function mount(place,{files,state=null,on,options={},test}={}){
  // from one state to the next. The words on the monitor stay while somebody is only at the button
  const go=k=>{const was=shown;if(k===was)return;shown=k;if(was=='boost'||k===null&&was&&act[was]&&was!='attend')d.notice('reset');else if(act[was]&&!act[k])d.notice('leave');if(says&&(k===null||k=='busy'||k=='boost')){says=false;d.setNotice(null)}if(k&&act[k])d.notice(act[k]);else if(k){says=true;d.setNotice(k)}};let says=false;
  let want=state;
- d=mountDesk(canvas,{files:{geo:at(FILES[0]),light:at(FILES[1]),tree:at(FILES[2]),still:at(FILES[3]),geo2:at2(4),light2:at2(5)},opening:v.opening??undefined,clock:v.hour===null?v.clock:v.hour%24,weather:sky(),look:look(),occasion:v.occasion,metal:v.metal,pixel:v.pixels,fit:v.fit=='scene'?'scene':undefined,safe:v.safe||undefined,fade:v.fade,name:v.shade,background:v.background,lock:v.lockAfter||0,texts:{...said,...welcome&&{welcome}},played:{...T.playedRefused&&{refused:T.playedRefused},...T.playedDown&&{down:T.playedDown}},room:v.room||undefined,lite:v.still||undefined,...test,
+ d=mountDesk(canvas,{files:{geo:at(FILES[0]),light:at(FILES[1]),tree:at(FILES[2]),still:at(FILES[3]),geo2:at2(4),light2:at2(5)},opening:v.opening??undefined,clock:v.hour===null?v.clock:v.hour%24,weather:sky(),look:look(),occasion:v.occasion,metal:v.metal,pixel:v.pixels,fit:v.fit=='scene'?'scene':undefined,safe:v.safe||undefined,fade:v.fade,intro:v.intro,name:v.shade,background:v.background,lock:v.lockAfter||0,texts:{...said,...welcome&&{welcome}},played:{...T.playedRefused&&{refused:T.playedRefused},...T.playedDown&&{down:T.playedDown}},room:v.room||undefined,lite:v.still||undefined,...test,
   tell(type,x){if(gone)return;if(type=='ready'&&!x.still||type=='ready'&&d&&d.info.phase=='live')first();tell({type,...x});if(type=='ready'||type=='failed')settle()}});
  // the still says it as well, while the scene is not there
  const hint=()=>d.setNotice(SAY.includes(want)?want:null);hint();
