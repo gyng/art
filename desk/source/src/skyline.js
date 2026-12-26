@@ -2,7 +2,7 @@
 // Layer 0: the business district, the towers with the deck, the ships. 1: the near shore. 2: the two blocks of flats.
 import {hs} from './maths.js';
 // The big wheel turns, so the shader draws it: centre and radius of the rim. Its foot stands on the near shore
-export const FLY=[284,180.5,17],SHORE=[196,202],SHIP=[0,246]; // waterlines of the far and the near shore; where the picture of the moving ship lies in layer 0
+export const FLY=[284,180.5,17],SHORE=[196,202],SHIP=[0,246],LION=[376,204]; // waterlines of the far and the near shore; where the picture of the moving ship lies in layer 0
 // what a pixel is. The shader gives it a colour (LAND in shaders.js)
 export const K={wall:1,side:2,roof:3,window:4,red:5,crown:10,lamp:11,deck:12,digit:13,ripple:14,trunk:15,hull:16,box:17,bridge:18,signal:19,laundry:9,corridor:7,park:20,white:21,cream:22,blue:23,mint:24,brick:25,tile:26,awning:27,panel:28,glass:29,edge:30,hull2:31};
 // ships at anchor. x: the stern, y: the waterline, dir: where the bow points
@@ -59,6 +59,13 @@ export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;co
  {const x0=202,top=222,w=146;box(1,x0,top,w,91,24,.35);box(1,x0,top,w,1,21,.8);box(1,x0+30,top-4,9,5,21,.5);for(let y=top+3;y<290;y+=5)for(let x=x0+2;x<x0+w-2;x++){const c=(x-x0)%11;if(c==9)set(1,x,y,21,.6),set(1,x,y+1,21,.6);else if(c%3!=2&&c<8){const v=hs((x/3|0)*7,y);box(1,x,y,1,2,v<.6?4:28,hs((x/3|0)*3,y*5))}}}
  for(let x=200;x<560;x++){if(x>345&&x<440)continue;const t=(x>440?226:212)-Math.round(2.4*hs(x>>2,31)+1.2*hs(x,32))+(x<262?2:0);for(let y=t;y<292;y++)if(!(x>201&&x<348&&y>217&&y<250))set(1,x,y,20,.25+.75*hs((x+((y>>1)&1))>>1,y>>1))}
 
+ // ---- the middle distance: a few things in the water between the flats and the far quay. Small, so that the water and what it mirrors stay open
+ // treetops at both edges
+ for(const[x,y,g,e]of[[236,210,16,5],[424,211,16,6],[438,210,22,8]])for(let i=0;i<g;i++){const u=(i+.5)/g*2-1,t=y-Math.round(e*Math.sqrt(1-u*u)+.9*hs(x+i,3)-.4);for(let j=t;j<216;j++)set(1,x+i,j,20,Math.min(1,.10+.75*hs((x+i+((j>>1)&1))>>1,j>>1)+(j-t<2?.25:0)))}
+ // the lion with the tail of a fish, on its jetty. It looks to the left, over the water; the number 9 tells the shader that lamps shine on it at night
+ {const[x,y]=LION,S=['...###.....','..#####....','.######d...','.#o####dd..','#######dd..','.oo####dd..','..####ddd..','...###dd...','...####d...','...#o##dd..','..##o##dd..','..#o###odd.','.##o##oddd.','#o##o##oddd'];
+  S.forEach((r,j)=>[...r].forEach((c,i)=>c!='.'&&set(1,x+i,y-15+j,21,c=='#'?1:c=='d'?.22:0,9)));box(1,x-5,y-1,20,1,21,.7);for(let i=-4;i<15;i+=3)set(1,x+i,y,7,.3);set(1,x-5,y-2,11,.3);set(1,x+14,y-2,11,.3)}
+
  // ---- close: two blocks of flats, seven rows to a floor: three of the corridor, three of the parapet, one line of colour
  const D5={2:[14,1,1,6,8,8,15],0:[6,9,9,9,9,9,6],3:[14,1,1,6,1,1,14],5:[15,8,14,1,1,9,6]},digits=(x,y,t,gap)=>[...t].forEach((c,k)=>D5[c].forEach((b,j)=>{for(let i=0;i<4;i++)if(b>>(3-i)&1)set(2,x+i,y+k*gap+j,13)}));
  const lit=(x,y,g,e)=>box(2,x,y,g,e,4,hs(x*3+1,y*5));
@@ -87,4 +94,16 @@ export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;co
  ground((...a)=>set(2,...a),(...a)=>box(2,...a));
  // laundry on poles, out from the parapets
  for(const [x,y] of [[366,220],[384,227],[411,220],[368,234],[152,224],[172,231],[158,238],[181,224]]){box(2,x,y,11,1,28,.5);for(let i=1;i<10;i+=3)box(2,x+i,y+1,2,2+((x+i)&1),9,hs(x+i,y)*.74)}
- return{w,h:h*3,d}}
+ // what moves there: river boats, sails, and the jet of the lion. bg: the water without them
+ const rect=[{x:200+32,y:h+190-118,w:260,h:24}],R0=rect[0],row=j=>((R0.y+j)*w+R0.x)*4,bg=new Uint8Array(R0.w*R0.h*4);for(let j=0;j<R0.h;j++)bg.set(d.subarray(row(j),row(j)+R0.w*4),j*R0.w*4);
+ const on=(x,y,f,s,b)=>{x=Math.round(x);if(x>=200&&x<460&&y>=190&&y<214&&!d[((h+y-118)*w+x+32)*4])set(1,x,y,f,s,b)};
+ const live=t=>{for(let j=0;j<R0.h;j++)d.set(bg.subarray(j*R0.w*4,(j+1)*R0.w*4),row(j));
+  for(let i=0;i<9;i++){const u=i/8;for(let k=0;k<2;k++)if(hs(i+k*9,Math.floor(t*10)-i)<.85-.3*u)on(LION[0]-1-i,Math.round(LION[1]-10+10*u*u)+k,21,1,9)}for(let i=0;i<4;i++)if(hs(i,Math.floor(t*8))<.6)on(LION[0]-11+i,LION[1]+(i&1),21,.9,9);
+  // a river boat: a low dark hull with a high bow, a roof on posts, a warm lamp under it
+  for(const[p,y,v]of[[60,209,2.2],[190,207,-1.7],[245,208,1.3]]){const x=Math.floor(200+(((p+v*t)%290)+290)%290)-20,D=v>0,q=(i,j,f,s)=>on(D?x+i:x+14-i,y-j,f,s);
+   for(let i=1;i<14;i++)q(i,1,16,.9);for(let i=0;i<15;i++)q(i,2,16,.2);q(14,3,16,.9);q(0,3,16,.2);for(let i=2;i<11;i++){q(i,5,26,.8);if(i%3==2)q(i,4,7,.3);else q(i,4,11,.3);if(i%3!=2)q(i,3,11,.3)}q(13,4,19,.05);
+   for(let j=0;j<3;j++)for(let i=1+j;i<13-j;i++)if((i*7+j*5+Math.floor(t*1.5))%(2+j)==0)q(i,-j,14,.9)}
+  // sails
+  for(const[p,y,v,H]of[[128,206,.5,8],[146,204,.4,6]]){const x=Math.floor(200+(p+v*t)%240);for(let j=0;j<H;j++)for(let i=0;i<=(H-j)*.55;i++)on(x+1+i,y-2-j+0,21,i?.95:.6);for(let j=0;j<H-2;j++)if(j<H-3)on(x-1-(j<2?1:0),y-2-j,21,.55);for(let i=-2;i<5;i++)on(x+i,y-1,16,.2);for(let j=0;j<3;j++)for(let i=-1;i<3;i++)if((i+j+Math.floor(t*2))%2)on(x+i,y+j,14,.2)}};
+ live(0);
+ return{w,h:h*3,d,rect,live}}

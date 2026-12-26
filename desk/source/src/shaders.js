@@ -1,6 +1,6 @@
 // The shaders of the desk scene. All logical targets are stored top row first.
 import {PLACE,PX3,PHOTO} from './look.js';
-import {FLY,SHORE,SHIP} from './skyline.js';import {SW as LW,ROWS,LS,LN,CRANES} from './port.js';
+import {FLY,SHORE,SHIP,LION} from './skyline.js';import {SW as LW,ROWS,LS,LN,CRANES} from './port.js';
 const f=v=>{const s=String(v);return s.includes('.')?s:s+'.'};
 export const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
@@ -130,6 +130,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
   float gu=fract(uSunPx.x*.011+t*.31),gv=smoothstep(.13,.0,abs(k.g-gu-(float(q.y)-170.)*.006));gv*=smoothstep(26.,8.,abs(float(q.y)-160.-t*9.));v+=vec3(1.,.62,.34)*gv*lowS*.55+vec3(.9,.95,1.)*gv*uNoon*dry*.10;}
  if(f==48){float a=.72+.28*sin(uT*17.+k.g*4.);v=mix(v,mix(vec3(1.,.80,.42),vec3(1.,.42,.12),k.g),.75+.25*uNight)*a;}
  if(f==31&&k.g<.1)v=mix(v,vec3(1.,.72,.42)*.85,uNight);
+ if(f==21&&B==9&&uNight<1.)v*=mix(1.,.45+.75*k.g,1.-uNight);if(f==21&&B==9)v=mix(v,vec3(1.,.90,.72)*(.08+.50*k.g),max(uNight,uStorm*.5));
  if(f==5)v=mix(v,vec3(1.,.10,.08),uNight*step(.0,sin(uT*2.2+k.g*20.)));if(f==11)v=mix(v,vec3(1.,.74,.40),max(uNight,.25));if(f==12)v+=vec3(.55,.36,.62)*uNight*.30;
  // snow lies on what is open to the sky: the upper edges of everything, the roofs, and the grass, where it comes in patches first
  if(uSnow.y>.02&&f!=19&&f!=13&&f!=14&&f!=10){float n=hs(ivec2(q.x/2,q.y)),d=uSnow.y,K=0.;int m=l==2?3:l==1?2:1;for(int i=1;i<=m;i++)if(p.y-i>=l*176&&texelFetch(uCity,p-ivec2(0,i),0).r<.002){K=smoothstep(float(i-1)*.30,float(i-1)*.30+.35,d+.25*(n-.5));break;}
@@ -248,6 +249,8 @@ vec3 sea(ivec2 q,float hy,vec3 hz){vec2 Q=vec2(q);float f=clamp(hy/36.,0.,1.),wi
  if(dy>=0.){float calm=1.-smoothstep(.08,.42,uRain),fade=smoothstep(mix(9.,19.,uNight),0.,dy)*calm*mix(.55,.95,uNight);if(fade>.02){float sh=round((vn(vec2(Q.y*.9-uT*1.4,Q.x*.06))-.5)*(1.4+dy*.28)*(1.+wind)),k=mix(3.6,3.,uNight);vec4 a=vec4(0);
    for(int i=0;i<4;i++){float y=S-1.5-(dy+float(i)*.5)*k;ivec2 m=ivec2(int(Q.x+sh),int(y));if(S==SH1){int j=wheelAt(vec2(m)+.5-FLY.xy);if(j>0){a+=vec4(wheelC(j,hz)*(1.+uNight),1.);continue;}}if(y<119.)continue;vec4 t=land(m+ivec2(32,-118));if(t.a>.5&&t.a<13.5)a+=vec4(min(t.rgb,vec3(1.4))*(1.+1.2*uNight),1.);}
    if(a.a>0.)w=mix(w,a.rgb/a.a,min(a.a*.32,1.)*fade*step(.22+.022*dy,vn(vec2(Q.x*.24+uT*.25,Q.y*1.5-uT*.9))));}
+  // the lion on its jetty stands nearer, so it has a mirror line of its own
+  if(uView<1&&Q.y>=${f(LION[1])}&&abs(Q.x-${f(LION[0]+5)})<13.){float e=Q.y-${f(LION[1])},sh=round((vn(vec2(Q.y*.9-uT*1.4,Q.x*.06))-.5)*(1.6+e*.4)*(1.+wind));vec4 t=land(ivec2(int(Q.x+sh)+32,int(${f(LION[1]-1)}-e*2.1)+58));if(t.a>20.5)w=mix(w,min(t.rgb,vec3(1.4)),calm*mix(.45,.75,uNight)*step(.20+.04*e,vn(vec2(Q.x*.24+uT*.25,Q.y*1.5-uT*.9))));}
   // the lamps along the quay
   if(uNight>.05&&calm>.02){float a=vn(vec2(Q.x*.33,3.))*vn(vec2(Q.x*.09+7.,1.)),b=.35+.65*vn(vec2(Q.x*.5,Q.y*(.9-.6*uWet)+uT*.8));w+=(vec3(1.,.55,.26)*smoothstep(.30,.75,a)*(.05+.14*uWet)+GLOW(vec3(.30,.12,.44))*(.06+.20*uWet)*exp(-abs(Q.x-FLY.x)/9.))*b*uNight*calm*smoothstep(26.,2.,dy);}}
  if(uRain>.03&&uFall>.5&&hs(ivec2(q.x/2+int(floor(uT*7.))*31,q.y*5))<uRain*.10*smoothstep(2.,20.,hy))w=w*1.25+mix(vec3(.10,.12,.15),vec3(.03,.025,.05),uNight);
