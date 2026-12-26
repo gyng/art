@@ -164,7 +164,6 @@ float dirt(vec2 q){float lo=smoothstep(120.,250.,q.y),side=max(smoothstep(60.,0.
  vec2 f=(q-vec2(443.,205.))*vec2(1.,.72);float l=length(f);if(l<5.&&fract(l*.55+.18*sin(atan(f.y,f.x)*2.))<.45)d+=.40;return d;}
 vec4 cloudAt(vec2 q){vec2 u=(q-vec2(84.,0.))/vec2(480.,208.);return mix(textureLod(uCl0,u,0.),textureLod(uCl1,u,0.),uMix);}
 vec3 sky(vec2 q,ivec2 px){
-#ifndef FLAT
  {float ds=length(q-uSunPx)/1.5,s=heat(q),hz=(q.y-30.)/(CY-30.);vec3 c=skyC(q);vec4 k=cloudAt(q);float T=k.a;
   {float b=vn(vec2(q.x*.010+uT*.05,q.y*.040))*.6+vn(vec2(q.x*.027+uT*.09,q.y*.085+5.))*.4,hy=clamp(q.y/CY,0.,1.);c=mix(c,mix(toLin(vec3(.13,.15,.21)),toLin(vec3(.42,.47,.56)),smoothstep(.25,.80,b*.75+hy*hy*.45))*mix(1.,.16,uNight),uStorm*.88);}
   // high thin ice cloud, in long combed strands; it keeps the last colour of the day
@@ -197,14 +196,6 @@ vec3 sky(vec2 q,ivec2 px){
   if(uBoltP.z>.5&&uBolt>.02&&q.y>uBoltP.y&&q.y<CY){float y=q.y-uBoltP.y,x=uBoltP.x+(vn(vec2(y*.07,uBoltP.w))-.5)*46.+(vn(vec2(y*.31,uBoltP.w+4.))-.5)*11.,dx=abs(q.x-x);c+=vec3(.85,.80,1.)*uBolt*(dx<.6?2.6:0.)+vec3(.35,.30,.60)*uBolt*exp(-dx/5.)*.5;}
   return c;}
 
-#else
- float ds=length(q-uSunPx)/1.5,s=heat(q),n=clouds(q),hz=(q.y-30.)/(CY-30.);vec2 td=normalize(uSunPx-q+.01);float e=n-clouds(q+td*7.);float cv=smoothstep(.50,.66,n);
- vec3 cn=skyC(q);s+=cv*(.55+1.5*exp(-ds/80.)*(1.-uNight))*(uNight>.5?.55:1.)+cv*clamp(e*7.,-.7,1.3)*(1.-.6*uNight);vec3 c=mix(toLin(ramp(s)),mix(cn,toLin(vec3(.97,.95,.93)),cv*.8),uNoon);c=itm(min(c,.97));
- float vis=1.-cv*.85;if(uNight<.98){float d=ds-8.6;if(d<0.)c=mix(c,vec3(9.,6.2,3.2)*(uSunD.y>.12||true?1.:.7),mix(1.,.55,cv));else c+=vec3(.75,.28,.09)*exp(-d/9.)*(1.-uNight)*vis;}
- if(uNight>.02){float dm=length(q-uMoonPx)/1.5;vec2 r0=(q-uMoonPx)/1.5-uMoonO;if(dm<8.2){vec2 r=(q-uMoonPx)/1.5-uMoonO;float dk=smoothstep(8.3,7.9,length(r));vec3 m=mix(vec3(1.9,1.85,1.75)*(.86+.2*vn(q*.35)),c+vec3(.012,.014,.028),dk);c=mix(c,m,uNight*mix(1.,.35,cv));}else c+=vec3(.10,.11,.20)*exp(-(dm-8.2)/4.5)*uNight*smoothstep(2.,9.,length(r0));
-  if(dm>9.5)c+=texelFetch(uStar,clamp(px-ivec2(uCrop),ivec2(0),ivec2(uSize)-1),0).rgb*uNight*(1.-cv);}
- return c;
-#endif
 }
 bool gInk=false,gLeaf=false,gWood=false;
 // The big wheel at d from its hub: 1 rim and hub, 2 spoke, 3 cabin, 4 legs
