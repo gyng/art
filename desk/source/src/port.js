@@ -2,10 +2,10 @@
 // The port is built in metres and projected by the camera of the room: s runs along the quay away from us, n from the yard across the quay to the ship, y up from the quay
 import {hs,cl} from './maths.js';import {ships,ground,towers,SHIP} from './skyline.js';
 // the map of heights begins at LS along and LN across the quay; CRANES: where the cranes stand, a negative one has its boom up
-export const SW=800,ROWS=360,SH_=ROWS+112,LS=-300,LN=-300,CRANES=[44,136,-236,330,440,-560,690];
+export const SW=800,ROWS=360,SH_=ROWS+112,LS=-300,LN=-300,CRANES=[26,192,-275,350,450,-560,690];
 const W=720,H=176,EYE_=38,X0=60,D0=410,A=[-.545,.839],N=[.839,.545];
 // the paints, see PORT in shaders.js
-export const PT={slab:0,road:1,blue:2,red:3,yellow:4,white:5,hull:6,keel:7,box:8,mark:15};
+export const PT={slab:0,road:1,blue:2,green:3,yellow:4,white:5,hull:6,keel:7,box:8,mark:15};
 export function port(){let done=false;const n4=W*H,d=new Uint8Array(n4*3*4),zb=new Float32Array(n4);
  // For the shadows (LAND in shaders.js). Above: the yard from the air, how high it is built up, a cell is 1.5 m, 255 is 60 m. Below: the shape of a quay crane from its side, a cell is a metre; r: the frames of its legs, g: the boom and its stays between them, b: the same with the boom up
  const lie=new Uint8Array(SW*SH_*4),high=(s,n,S,M,h)=>{for(let j=Math.round((n-LN)/1.5);j<Math.round((n+M-LN)/1.5);j++)for(let i=Math.round((s-LS)/1.5);i<Math.round((s+S-LS)/1.5);i++)if(i>=0&&j>=0&&i<SW&&j<ROWS){const o=(j*SW+i)*4;lie[o]=Math.max(lie[o],h/60*255)}};
@@ -23,7 +23,7 @@ export function port(){let done=false;const n4=W*H,d=new Uint8Array(n4*3*4),zb=n
  const tri=(a,b,c,f,ink)=>{const D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(Math.abs(D)<1e-6)return;const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0])-.5)),x1=Math.min(W-1,Math.floor(Math.max(a[0],b[0],c[0])-.5)),y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1])-.5)),y1=Math.min(H-1,Math.floor(Math.max(a[1],b[1],c[1])-.5));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const u=((x+.5-a[0])*(c[1]-a[1])-(c[0]-a[0])*(y+.5-a[1]))/D,v=((b[0]-a[0])*(y+.5-a[1])-(x+.5-a[0])*(b[1]-a[1]))/D,w=1-u-v;if(u<-1e-4||v<-1e-4||w<-1e-4)continue;const iz=a[2]*w+b[2]*u+c[2]*v,i=y*W+x;if(iz<=zb[i])continue;const g=k=>(a[k]*a[2]*w+b[k]*b[2]*u+c[k]*c[2]*v)/iz,s=g(3),n=g(4),h=g(5),[p,q]=ink(s,n,h,f);dot(i,iz,p,q,f,flood(s,n,h,f))}};
  const quad=(a,b,c,e,f,ink)=>{const p=[a,b,c,e].map(q=>cam(...q));tri(p[0],p[1],p[2],f,ink);tri(p[0],p[2],p[3],f,ink)};
- const solid=(s,n,y,S,M,Y,ink)=>{const i=typeof ink=='function'?ink:()=>[ink,.5];if(!done&&y<16)high(s,n,S,M,y+Y);if(y+Y<EYE_)quad([s,n,y+Y],[s+S,n,y+Y],[s+S,n+M,y+Y],[s,n+M,y+Y],0,i);quad([s,n,y],[s+S,n,y],[s+S,n,y+Y],[s,n,y+Y],1,i);quad([s,n,y],[s,n+M,y],[s,n+M,y+Y],[s,n,y+Y],2,i)};
+ const solid=(s,n,y,S,M,Y,ink,low=true)=>{const i=typeof ink=='function'?ink:()=>[ink,.5];if(!done&&low&&y<16)high(s,n,S,M,y+Y);if(y+Y<EYE_)quad([s,n,y+Y],[s+S,n,y+Y],[s+S,n+M,y+Y],[s,n+M,y+Y],0,i);quad([s,n,y],[s+S,n,y],[s+S,n,y+Y],[s,n,y+Y],1,i);quad([s,n,y],[s,n+M,y],[s,n+M,y+Y],[s,n,y+Y],2,i)};
  // a bar of steel, w points wide
  const bar=(a,b,p,v=.5,w=1)=>{const P=cam(...a),Q=cam(...b),k=Math.max(1,Math.ceil(Math.max(Math.abs(P[0]-Q[0]),Math.abs(P[1]-Q[1]))));for(let i=0;i<=k;i++){const t=i/k,x=Math.floor(P[0]+(Q[0]-P[0])*t),y=Math.floor(P[1]+(Q[1]-P[1])*t),q=[0,1,2].map(j=>a[j]+(b[j]-a[j])*t);for(let j=0;j<w;j++)if(x+j>=0&&x+j<W&&y>=0&&y<H)dot(y*W+x+j,(P[2]+(Q[2]-P[2])*t)*1.004,p,v,3,Math.min(1,flood(...q,1)+.25*flood(...q,2)))}};
  const light=(s,n,y,f,v)=>{const p=cam(s,n,y),x=Math.floor(p[0]),q=Math.floor(p[1]),i=q*W+x;if(x<0||q<0||x>=W||q>=H||off(1,x,q)||p[2]*1.01<zb[i])return;zb[i]=p[2]*1.01;put(1,x-32,q+118,f,v)};
@@ -63,13 +63,25 @@ export function port(){let done=false;const n4=W*H,d=new Uint8Array(n4*3*4),zb=n
   const sF=S0+4+4*14.2,sH=S0+4+13*14.2;solid(sF,18,14,10,14,28,(a,b,h)=>h>33&&h<39?[PT.hull,.7]:[PT.white,h>40?.1:.5]);solid(sH,B[0]+1,14,11,B[1]-B[0]-2,31,(a,b,h,f)=>[PT.white,h>40&&h<43?.06:.6]);for(let h=17;h<40;h+=3)for(let n=7;n<46;n+=5)if(hs(h,n)<.6)light(sH,n,h,4,hs(h*3,n));light(sF,25,43,5,.3);light(S0,B[0]+1,15,11,.2);light(S0,B[1]-1,15,11,.2);bar([S0,26,14],[S0,26,20],PT.white,.7);light(S0,26,21,11,.2)}
 
  // ---- the cranes of the quay: a portal on four legs, the long boom over the ship, a tall frame that holds it by its stays. The one that waits has its boom up
- const CR=CRANES.map(s=>({s:Math.abs(s),up:s<0,p:s<0?PT.red:PT.blue})),T=47,TOP=87;
- CR.forEach((c,i)=>{const s=c.s,p=c.p,w=s<400?2:1,a=9,far=62;for(const e of[-a,a]){bar([s+e,-3,0],[s+e*.8,-3,T],p,.55,w);bar([s+e,-33,0],[s+e*.8,-33,T],p,.45,w);bar([s+e,-33,15],[s+e,-3,15],p,.6,w);if(s<400)bar([s+e*.9,-33,T-2],[s+e*.95,-3,16],p,.35)}
-  bar([s-a,-3,15],[s+a,-3,15],p,.5);bar([s-a,-33,15],[s+a,-33,15],p,.5);bar([s-a,-3,1.5],[s+a,-3,1.5],PT.yellow,.5,1);
-  for(const e of[-3,3]){bar([s+e,-56,T+2],[s+e,2,T+2],p,.75);if(s<400)bar([s+e,-56,T+.4],[s+e,2,T+.4],p,.35);bar([s+e*2,-4,T],[s+e*.4,-6,TOP],p,.6,e>0?w:1);if(e>0)bar([s+e*2,-32,T],[s+e*.4,-7,TOP],p,.45)}
-  bar([s,-6,TOP],[s,-54,T+3],p,.4);const u=c.up?1.34:0,b=(r,h=0)=>[s,2+Math.cos(u)*r-Math.sin(u)*h,T+2+Math.sin(u)*r+Math.cos(u)*h];for(const e of[-3,3]){const f=q=>[q[0]+e,q[1],q[2]];bar(f(b(0)),f(b(far)),p,.8,c.up?w:1);if(s<400)bar(f(b(0,-1.6)),f(b(far,-1.6)),p,.35);if(e>0){bar([s,-6,TOP],f(b(34)),p,.5);if(!c.up)bar([s,-6,TOP],f(b(58)),p,.5)}}
-  solid(s-4,-30,T+3,8,13,7,()=>[PT.white,.6]);light(s,-6,TOP+1.5,5,hs(i,3));light(...b(far+1),5,hs(i,4));if(!c.up)for(let r=6;r<60;r+=13)light(s-3,2+r,T-.8,11,.2);light(s-a,-18,14,11,.2)});
- for(const x of[-3,-33])shape([x,0],[x,T],0,2);shape([-33,15],[-3,15],0,2);shape([-33,T],[-3,T],0,2);shape([-33,T-2],[-3,16],0);
+ const CR=CRANES.map(s=>({s:Math.abs(s),up:s<0,p:PT.green})),T=47,TOP=87;
+ // As the real ones: dark green all over, the tip of the boom ochre, one long brace across the legs, a platform on the mast, and the white house of the machines at the back end of the beam.
+ // The near ones are built of girders, so that each has a lit and a dark side and stands out from the boxes; the far ones of thin bars. Only the stays on our side are drawn: two sets make a net
+ const steel=(p,v)=>(a,b,h,f)=>[p,f==0?.95:f==1?v:v*.35];
+ CR.forEach((c,i)=>{const s=c.s,p=c.p,near=s<300,w=s<400?2:1,a=9,far=62,u=c.up?1.34:0,b=(r,h=0)=>[s,2+Math.cos(u)*r-Math.sin(u)*h,T+2+Math.sin(u)*r+Math.cos(u)*h],off_=(q,e)=>[q[0]+e,q[1],q[2]];
+  if(near){const g=(s0,n,y,S,M,Y,v=.62)=>solid(s0,n,y,S,M,Y,steel(p,v),false);
+   for(const e of[-a,a])for(const n of[-34.5,-4.5]){g(s+e-1.5,n,0,3,3,T);solid(s+e-2.2,n-.8,0,4.4,4.6,2.2,()=>[PT.yellow,.35],false)}
+   for(const n of[-34,-4])g(s-a,n,14,a*2,2,3);for(const e of[-a,a]){g(s+e-1.2,-34,14,2.4,32,3);g(s+e-1.2,-34,T-3,2.4,32,3)}
+   // the boom and the beam behind it: one deep girder, with a light upper edge
+   g(s-3.2,-56,T,6.4,58,4,.72);if(!c.up)g(s-3.2,2,T,6.4,far,4,.72);else for(const e of[-3,-1.5,0,1.5,3])for(const h of[0,1.3])bar(off_(b(0,h),e),off_(b(far,h),e),p,.34,2);
+   for(const e of[-4.5,4.5]){bar([s+e,-5,T+3],[s+e*.4,-6,TOP],p,e<0?.65:.25,2);if(e<0)bar([s+e,-31,T+3],[s+e*.4,-7,TOP],p,.4,s<100?2:1)}bar([s-3,-6,T+20],[s+3,-6,T+20],p,.3,2);g(s-5,-9,TOP-1.4,10,6,1.6);bar([s-a-1.4,-33,17],[s-a-1.4,-5,T-3],p,.62,2);if(!c.up)solid(s-3.3,far-3,T-.1,6.6,5.2,4.2,()=>[PT.yellow,.28],false)}
+  else{for(const e of[-a,a]){bar([s+e,-3,0],[s+e*.8,-3,T],p,.45,w);bar([s+e,-33,0],[s+e*.8,-33,T],p,.35,w);bar([s+e,-33,15],[s+e,-3,15],p,.5,w)}
+   bar([s-a,-3,15],[s+a,-3,15],p,.4);bar([s-a,-33,15],[s+a,-33,15],p,.4);
+   for(const e of[-3,3]){for(const h of[.4,2])bar([s+e,-56,T+h],[s+e,2,T+h],p,.45);bar([s+e*2,-4,T],[s+e*.4,-6,TOP],p,.5,e>0?w:1);if(e>0)bar([s+e*2,-32,T],[s+e*.4,-7,TOP],p,.35);bar(off_(b(0),e),off_(b(far),e),p,.5,c.up?w:1);bar(off_(b(0,-1.6),e),off_(b(far,-1.6),e),p,.35)}bar([s-a,-33,16],[s-a,-4,T-2],p,.45)}
+  if(c.up)bar(b(far-5,1),b(far,1),PT.yellow,.3,near?3:2);bar([s,-6,TOP],[s,-54,T+3],p,.25);bar([s,-6,TOP],b(38),p,.3);if(!c.up)bar([s,-6,TOP],b(58),p,.3);
+  // the house of the machines, the cab under the beam, and the lamps: in a row under the boom, at the cab and at the legs
+  solid(s-4.5,-55,T+(near?4:3),9,15,7,(a,b,h,f)=>[PT.white,f==1&&near&&h<T+8&&h>T+6?.12:f==1?1:.6]);if(near&&!c.up)solid(s-6,3,T-5,4,4,4.5,(a,b,h,f)=>f&&h<T-1.6?[PT.road,.2]:[PT.white,.6]);
+  light(s,-6,TOP+1.5,5,hs(i,3));light(...b(far+1),5,hs(i,4));if(!c.up)for(let r=6;r<60;r+=13)light(s-3.4,2+r,T-.8,11,.2);light(s-a,-18,14,11,.2);if(near)for(const n of[-33,-3])for(const y of[T-5,T-6,18,17,7,6])light(s-a-2,n,y,11,.2);if(near&&!c.up)for(let k=0;k<4;k++)for(const y of[T-2.4,T-3.4])light(s-6.6,3.4+k,y,11,.2)});
+ for(const x of[-3,-33])shape([x,0],[x,T],0,2);shape([-33,15],[-3,15],0,2);shape([-33,17],[-5,T-3],0);shape([-33,T],[-3,T],0,2);shape([-33,T-2],[-3,16],0);
  for(const c of[1,2]){shape([-56,T+2],[4,T+2],c,2);shape([-56,T+1],[4,T+1],c,2);shape([-4,T],[-6,TOP],c,2);shape([-32,T],[-7,TOP],c);shape([-6,TOP],[-54,T+3],c);for(let k=0;k<8;k++)shape([-30,T+2+k],[-17,T+2+k],c)}for(const k of[1,2])shape([2,T+k],[64,T+k],1);shape([-6,TOP],[36,T+2],1);shape([-6,TOP],[60,T+2],1);for(const k of[0,1.5])shape([2-k,T+2],[2+Math.cos(1.34)*62-k,T+2+Math.sin(1.34)*62],2,2);
  for(const[s,n]of MAST){high(s-.7,n-.7,1.5,1.5,34);bar([s,n,0],[s,n,34],PT.slab,.4);light(s,n,35,11,.2);light(s,n+2.4,35,11,.2);light(s,n-2.4,35,11,.2)}
 

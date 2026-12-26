@@ -92,7 +92,7 @@ float shade(vec3 p,vec3 L){float t=2.;for(int i=0;i<30;i++){vec3 a=p+L*t;if(a.y>
 vec3 hue(float g){int i=int(g*8.);return i==0?vec3(.80,.30,.24):i==1?vec3(.86,.62,.26):i==2?vec3(.30,.52,.62):i==3?vec3(.78,.74,.72):i==4?vec3(.62,.32,.52):vec3(.36,.56,.38);}
 // the paints of the two blocks, from code 20: park, white, cream, blue, mint, brick, tile, awning, panel
 // the paints of the port, from code 32 (PT in port.js)
-const vec3 PORT[16]=vec3[16](vec3(.66,.63,.61),vec3(.27,.25,.32),vec3(.13,.29,.70),vec3(.86,.20,.13),vec3(.96,.76,.24),vec3(.98,.97,.95),vec3(.62,.16,.38),vec3(.48,.20,.17),vec3(.72,.27,.19),vec3(.22,.40,.72),vec3(.18,.55,.45),vec3(.92,.53,.18),vec3(.82,.82,.80),vec3(.16,.21,.45),vec3(.78,.28,.52),vec3(1.));
+const vec3 PORT[16]=vec3[16](vec3(.66,.63,.61),vec3(.27,.25,.32),vec3(.13,.29,.70),vec3(.24,.52,.20),vec3(.96,.76,.24),vec3(.98,.97,.95),vec3(.62,.16,.38),vec3(.48,.20,.17),vec3(.72,.27,.19),vec3(.22,.40,.72),vec3(.18,.55,.45),vec3(.92,.53,.18),vec3(.82,.82,.80),vec3(.16,.21,.45),vec3(.78,.28,.52),vec3(1.));
 const vec3 PAINT[9]=vec3[9](vec3(.34,.50,.30),vec3(1.),vec3(1.,.87,.62),vec3(.36,.52,.98),vec3(.44,.95,.74),vec3(.90,.24,.18),vec3(.74,.38,.28),vec3(.92,.24,.22),vec3(.40,.36,.46));
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.y-l*176+118);vec4 k=texelFetch(uCity,p,0);int f=int(k.r*255.+.5);if(f==0){o=vec4(0);return;}float hy=float(q.y)-CY;if(l==0&&q.y>232)hy-=60.;HZ
  if(f==13){o=vec4(itm(toLin(mix(vec3(.30,.36,.50),vec3(.52,.54,.68),uNight))),13.);return;}

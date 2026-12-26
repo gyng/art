@@ -109,7 +109,7 @@ export function mountDesk(canvas,opt={}){
   if(R.th)gl.deleteTexture(R.th.t);R.th=null;if(d){const [w,h,v]=d();gl.activeTexture(gl.TEXTURE0);R.th=R.tex(w,h,8,0,Uint8Array.from({length:w*h*4},(_,i)=>i%4?255:v[i>>2]*255))}lut()}
  const setLook=v=>{if(v.palette!==undefined)look.o=v.palette?palette(v.palette,LEAFP):null;if(v.dither!==undefined){if(v.dither&&!Object.hasOwn(DITHER,v.dither))throw Error('dither: '+Object.keys(DITHER).join(', '));look.dither=v.dither||null}own=!look.o&&!look.dither;if(up&&R){dress();if(!playing||still())once();else wake()}};
  // Firefox sends its queue late, so each such wait takes more than a second there. Its programs are all built before the first picture, and nothing else in the queue is long
- const fence=async id=>{if(!par)return rest(id);const t=performance.now(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&gl.clientWaitSync(f,0,0)==gl.TIMEOUT_EXPIRED)await rest(id,performance.now()-t<12?0:4);gl.deleteSync(f)};
+ const fence=async id=>{if(!par)return rest(id);const t=performance.now(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(!gl.isContextLost()&&performance.now()-t<6e3&&gl.clientWaitSync(f,0,0)==gl.TIMEOUT_EXPIRED)await rest(id,performance.now()-t<12?0:4);gl.deleteSync(f)};
  // set uniforms by their type
  let cur;function use(name,o){cur=R.progs[name];if(only&&!cur.u){const c=only.n||compiled(cur.p);if(only.n||!c||name=='outW'&&lean&&typing()){if(!c)only.late??=name;only.wait=skip=true;cur=NONE;return}names(name)}if(only)skip=!(cur.drawn||only.n)?(only.n=name,cur.drawn=true,false):only.n!=name;gl.useProgram(cur.p);set(o)}
  // The driver builds a program at its first draw, on the thread that also paints the page: nothing that is typed or pressed shows until it is done. So the first picture is made in as many goes as it has programs.
@@ -140,8 +140,8 @@ export function mountDesk(canvas,opt={}){
  // what the sky does by itself: the seed of the visit, the month and the day choose; one event a day at most
  let seed=opt.seed??Math.floor(Math.random()*1e6),month=new Date(opt.date??Date.now()).getMonth();
  function auto(t){const u=t*.032+.27+.5,d=Math.floor(u-1/24),h=(u-1/24-d)*24+2,o=ODDS(month),r=hs(d+seed,31),x0=1.2+.6*hs(d+seed,32);let a=0;
-  // once in a while it snows over Singapore, which it never did: three days in a hundred, from the morning or from the evening
-  if(hs(d+seed,77)<.03){const e=h-(hs(d+seed,78)<.5?5:15);return e<0?{x:x0,sun:0,on:0}:{x:x0+(2-x0)*ss(0,2,e),sun:0,on:ss(0,2,e)*(1-ss(6,8,e)),snow:ss(0,2,e)*(1-ss(6,8,e))}}
+  // once in a while it snows over Singapore, which it never did: three days in a hundred, from the morning or from the evening. Not by itself where its program would hold up the picture and is not there yet
+  if(hs(d+seed,77)<.03&&(par||!up||has('outS'))){const e=h-(hs(d+seed,78)<.5?5:15);return e<0?{x:x0,sun:0,on:0}:{x:x0+(2-x0)*ss(0,2,e),sun:0,on:ss(0,2,e)*(1-ss(6,8,e)),snow:ss(0,2,e)*(1-ss(6,8,e))}}
   const k=o.findIndex(v=>r<(a+=v)),at=k<0?0:(scenic([12.4,3.2,14.2,7.4][k]+1.6*hs(d+seed,33))+22)%24+2,e=h-at;if(k<0||e<0)return{x:x0,sun:0,on:0};
   const w=k==3?ss(0,3,e)*(1-ss(11,15,e)):k==2?ss(0,1.6,e)*(1-ss(3,4.6,e)):ss(0,2.4,e)*(1-ss(4.6,7.2,e));return{x:x0+([4,4,2.9,0][k]-x0)*w,sun:k==2?1:0,on:w}}
  // snow in the first hundred seconds: a browser that stands still while it builds had better do that while it loads
@@ -494,7 +494,7 @@ export function mountDesk(canvas,opt={}){
 const catSun=()=>{const L=light(clock,clock-st.skip);if(L.moon||L.night>.5||L.S.el<.03)return false;const k=.45/Math.max(.2,-L.S.d[2]);return dr.at(.5+L.S.d[0]*k,.85+L.S.d[1]*k)<0};
  const pullCl=()=>{dr.pull();if(still())fadeTo(()=>dr.jump());else{snd.play(paper);wake()}};
 const tapPane=g=>{if(st.wet<.05||still())return;wipeAt(g[0],g[1],9);loose(2,g[0],g[1]+6)};
- let fading=0;const fadeTo=(f,s=.3)=>{fading++;canvas.style.transition=`opacity ${s}s`;canvas.style.opacity='.02';setTimeout(()=>{fading--;if(dead||!R){turning=false;return}f();once();if(!fading)canvas.style.opacity='1'},s*1000)};
+ let fading=0;const fadeTo=(f,s=.3)=>{fading++;canvas.style.transition=`opacity ${s}s`;canvas.style.opacity='.02';setTimeout(()=>{fading--;if(dead||!R){if(turning)outer=wish;turning=false;return}f();once();if(!fading)canvas.style.opacity='1'},s*1000)};
  // too many pages in a row: the cat puts a paw on the paper, and the sheet falls back
  const flip=()=>{const w=wo.t;flips=flips.filter(x=>w-x<5);if(wo.paw.to>.5){S.corner.v=3;return}flips.push(w);if(flips.length>4){flips=[];wo.pawFor(3.2);S.ear.v=9;S.corner.v=2.4;return}wo.flip();snd.play(paper)};
  // the lamp leans to the card, the computer wakes up, the job is done: what the page around the picture tells
