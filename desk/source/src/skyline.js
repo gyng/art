@@ -20,12 +20,16 @@ export const ground=(set,box)=>{
  for(let x=20;x<640;x++){const p=257+2.2*Math.sin(x*.035)+1.2*Math.sin(x*.011+2);for(let y=251;y<292;y++)set(x,y,20,y==251?.18:.44+.20*hs(x>>3,y>>1)+(hs(x,y)<.10?.22:0));for(let j=0;j<2;j++)set(x,p+j,22,.45);if(x%21==4)for(let j=0;j<7;j++)set(x+j*.4,251+j,22,.35)}
  box(206,247,111,1,21,.6);for(let x=208;x<316;x+=7)box(x,248,1,5,21,.3);
  for(const [x,y,g] of [[158,252,16],[196,253,14],[334,252,12],[366,253,18],[414,252,14],[446,253,20]])for(let i=0;i<g;i++){const h=i==0||i==g-1?1:2;for(let j=0;j<=h;j++)set(x+i,y-j+1,20,j==h?.95:.04+.12*hs(i,j))}};
-export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;const r=()=>hs(++n,77);
- // f: what it is, s: its variation 0..1, b: number of the ship
- const set=(l,x,y,f,s=0,b=0)=>{x=Math.round(x)+32;y=Math.round(y)-118;if(x<0||y<0||x>=w||y>=h)return;const o=((l*h+y)*w+x)*4;d[o]=f;d[o+1]=s*255;d[o+2]=b;d[o+3]=255},box=(l,x,y,g,e,f,s=0,b=0)=>{for(let j=0;j<e;j++)for(let i=0;i<g;i++)set(l,x+i,y+j,f,s,b)};
+// towers of the business district
+export const towers=(set,box)=>{let n=0;const r=()=>hs(++n,77);
  const tower=(l,x,bw,top,kind,dens=.6,foot=292)=>{const side=Math.max(2,Math.round(bw*.24)),right=x<300,cut=(i)=>kind==1?Math.round(i*.55):kind==2?(i<bw*.28?5:i>bw*.74?9:0):kind==4?Math.round(Math.pow(Math.abs(i-bw/2)/(bw/2),2.4)*6):kind==5?Math.round((bw-i)*.7):0;
   for(let i=0;i<bw;i++)for(let y=top+cut(i);y<foot;y++)set(l,x+i,y,(right?i>=bw-side:i<side)?2:l&&y-top-cut(i)<1?3:1);if(kind==3){box(l,x+(bw>>1),top-9,1,9,1);set(l,x+(bw>>1),top-10,5,r())}
   const sx=[2,3,3][l],sy=[3,3,4][l],wh=[1,1,2][l];for(let y=top+3;y<foot-2;y+=sy)for(let i=right?1:side+1;i<bw-(right?side:0)-1;i+=sx)if(y>top+cut(i)+1&&hs(i+x*3,y+l*999)<dens)box(l,x+i,y,1,wh,4,hs(i+x*5+l,y*3+l))};
+ return tower};
+export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;const r=()=>hs(++n,77);
+ // f: what it is, s: its variation 0..1, b: number of the ship
+ const set=(l,x,y,f,s=0,b=0)=>{x=Math.round(x)+32;y=Math.round(y)-118;if(x<0||y<0||x>=w||y>=h)return;const o=((l*h+y)*w+x)*4;d[o]=f;d[o+1]=s*255;d[o+2]=b;d[o+3]=255},box=(l,x,y,g,e,f,s=0,b=0)=>{for(let j=0;j<e;j++)for(let i=0;i<g;i++)set(l,x+i,y+j,f,s,b)};
+ const tower=towers(set,box);
 
  const ship=ships((x,y,f,s,b)=>set(0,x,y,f,s,b));ship(268,187,22,'bulk',2,-1);ship(415,185,28,'box',1);ship(SHIP[0],SHIP[1],20,'tank',4);
 

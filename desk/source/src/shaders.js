@@ -1,6 +1,6 @@
 // The shaders of the desk scene. All logical targets are stored top row first.
 import {PLACE,PX3,PHOTO} from './look.js';
-import {FLY,SHORE,SHIP} from './skyline.js';
+import {FLY,SHORE,SHIP} from './skyline.js';import {SW as LW,ROWS,LS,LN,CRANES} from './port.js';
 const f=v=>{const s=String(v);return s.includes('.')?s:s+'.'};
 export const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
@@ -83,7 +83,12 @@ vec3 snowLie(float open){return mix(mix(toLin(vec3(.45,.51,.62)),toLin(vec3(.84,
 #define HZ vec2 hp=vec2(float(q.x),CY-3.);vec3 hz=mix(toLin(ramp(heat(hp)+.1)),skyC(hp)*.92,uNoon);hz=mix(hz,toLin(mix(vec3(.38,.43,.51),vec3(.27,.23,.36),uNight))*mix(1.,.4,uNight),min(uStorm*1.5,.85));hz=mix(hz,snowAir(),uSnow.x*.85);
 `;
 // The town as a picture of three layers, one under the other: colour, and in alpha what it is. One layer a frame, so it follows the light without a cost that one sees
-export const LAND=HEAD+COMMON+`uniform sampler2D uCity;uniform float uWT,uStorm,uWet;uniform vec4 uFx,uEs[8];uniform vec2 uShipB;uniform float uSteel;out vec4 o;
+export const LAND=HEAD+COMMON+`uniform sampler2D uCity,uPz,uLie;uniform float uWT,uStorm,uWet;uniform vec4 uFx,uEs[8];uniform vec2 uShipB;uniform float uSteel;out vec4 o;
+// The shadows of the port. at: along the quay, across it, up, in metres; L: the way to the sun in the same axes. First the yard, the ship and the sheds, step by step over their map of heights; then the cranes, as shapes that the light crosses
+const float CR[${CRANES.length}]=float[${CRANES.length}](${CRANES.map(v=>v.toFixed(1))});
+float shade(vec3 p,vec3 L){float t=2.;for(int i=0;i<30;i++){vec3 a=p+L*t;if(a.y>34.5)break;ivec2 c=ivec2((a.xz-vec2(${LS}.,${LN}.))/1.5);if(c.x<0||c.y<0||c.x>=${LW}||c.y>=${ROWS})break;if(texelFetch(uLie,c,0).r*60.>a.y+.4)return 0.;t+=max(1.5,t*.085);}
+ float v=1.;if(abs(L.x)>.02)for(int i=0;i<${CRANES.length};i++){float s=abs(CR[i]);for(int k=-1;k<2;k++){float d=(s+float(k)*8.5-p.x)/L.x;if(d<1.5)continue;vec3 a=p+L*d;ivec2 c=ivec2(floor(vec2(a.z+60.,a.y)));if(c.x<0||c.x>127||c.y<0||c.y>111)continue;vec3 m=texelFetch(uLie,ivec2(c.x,c.y+${ROWS}),0).rgb;if((k!=0?m.r:CR[i]>0.?m.g:m.b)>.5)v=min(v,k!=0?.04:.10);}}
+ return v;}
 vec3 hue(float g){int i=int(g*8.);return i==0?vec3(.80,.30,.24):i==1?vec3(.86,.62,.26):i==2?vec3(.30,.52,.62):i==3?vec3(.78,.74,.72):i==4?vec3(.62,.32,.52):vec3(.36,.56,.38);}
 // the paints of the two blocks, from code 20: park, white, cream, blue, mint, brick, tile, awning, panel
 // the paints of the port, from code 32 (PT in port.js)
@@ -99,7 +104,11 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  // the port: each side of a thing has its own light from the sun, and the masts light the yard at night
  int B=int(k.b*255.+.5);float fl=0.,far=k.a*255./255.;
  if(f>=32&&f<48){int s=B&3;fl=float(B>>2)/63.;vec3 N=s==0?vec3(0,1,0):s==1?vec3(-.839,0,.545):s==2?vec3(.545,0,.839):normalize(vec3(-.25,.5,.8));vec3 P=pow(PORT[f-32],vec3(2.1))*(.42+1.45*k.g)*mix(1.,.66,uNoon*dry);
-  float dl=max(dot(N,uSunD),0.)*(1.-uNight)*dry*(1.-.85*uSnow.x)*smoothstep(-.02,.10,uSunD.y);vec3 am=(s==0?1.:s==1?.62:.72)*mix(toLin(vec3(.52,.38,.46)),toLin(vec3(.70,.72,.77)),uNoon);b=P*(am+dl*mix(vec3(1.05,.52,.26),vec3(.62,.58,.50),uNoon));nk=.16;haze=.01+.26*k.a;
+  float mo=smoothstep(.55,.95,uNight),up_=(1.-uNight+mo)*dry*(1.-.85*uSnow.x)*smoothstep(-.02,.10,uSunD.y),low_=max(1.-smoothstep(.25,.75,uSunD.y),mo),dl=max(dot(N,uSunD),0.),vis=1.;
+  // a low sun stands before us: it grazes the roofs and the ground, makes a path of light on them and glows along the steel
+  float sh_=0.;if(up_>.01&&l==1){float Z=1./max(texelFetch(uPz,ivec2(p.x,p.y-176),0).r,1e-5);vec2 w=vec2((float(q.x)+.5-328.)*Z/460.-60.,Z-410.);vec3 at=vec3(dot(w,vec2(-.545,.839)),38.-(float(q.y)+.5-178.)*Z/460.,dot(w,vec2(.839,.545))),L=vec3(dot(uSunD.xz,vec2(-.545,-.839)),uSunD.y,dot(uSunD.xz,vec2(.839,-.545)));
+   vis=shade(at+(s==0?vec3(0,.3,0):s==1?vec3(0,0,-.8):s==2?vec3(-.8,0,0):vec3(0,1.,0)),L);float dx=(float(q.x)-mix(uSunPx.x,uMoonPx.x,step(.5,uNight)))/95.;sh_=s==0?exp(-dx*dx)*.75+.25:s==3?.06+.34*exp(-dx*dx*4.):0.;}
+  if(s==0)dl=mix(dl,sqrt(dl)*.95+sh_*.60,low_);else if(s==3)dl=mix(dl,sh_,low_);dl*=vis*up_;vec3 am=(s==0?1.:s==1?.62:.72)*mix(toLin(vec3(.52,.38,.46)),toLin(vec3(.70,.72,.77)),uNoon);am*=1.-(s==0?.52:s==3?.62:.34)*low_*(1.-mo)*(1.-uNight)*dry*(1.-uSnow.x);b=P*(am+dl*mix(mix(vec3(1.55,.70,.30),vec3(.80,.74,.62),uNoon)*mix(vec3(1.40,.66,.36),vec3(1.),smoothstep(.17,.34,uSunD.y)),vec3(1.5,2.3,4.2)*(1.-.6*uWet),mo));nk=.16;haze=.01+.26*k.a;
   if(f==32&&uWet>.01)b=mix(b,b*.5+hz*.30*(1.-uNight),.7*uWet);}
  if(f==15){b=toLin(k.g<.45?vec3(.28,.50,.24):k.g<.72?vec3(.50,.62,.28):vec3(.66,.30,.62))*(.9+.5*uNoon);}
  if(f==16)b=k.g>.7?toLin(vec3(.44,.17,.17)):b*(.8+.5*k.g);if(f==17)b=toLin(hue(k.g)*.80)*(.7+.6*uNoon);if(f==18)b=toLin(mix(vec3(.62,.48,.52),vec3(.90,.90,.90),uNoon))*(k.g>.8?.25:1.-.5*k.g);if(f>=14&&f<=18&&f!=15)nk=.10;
@@ -245,7 +254,7 @@ vec3 sea(ivec2 q,float hy,vec3 hz){vec2 Q=vec2(q);float f=clamp(hy/36.,0.,1.),wi
  return w*mix(vec3(1.),mix(vec3(1.35),vec3(.16,.18,.26),smoothstep(0.,16.,hy)),min(uRain*1.6,1.));}
 // Everything outside in front of the sky. What does not move comes from a picture that LAND draws when the light has changed
 vec3 city(ivec2 q,vec2 par,vec3 sk){vec3 c=sk;float hy=float(q.y)-CY;HZ gD=20.;gInk=false;
- if(hy>-1.&&hy<40.){float far=clamp(hy/22.,0.,1.);
+ if(hy>-1.&&hy<(uView>0?62.:40.)){float far=clamp(hy/22.,0.,1.);
 #ifdef SPLIT
 vec3 w=uintBitsToFloat(texelFetch(uSeaT,ivec2(gl_FragCoord.xy),0).rgb);
 #else
@@ -357,7 +366,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
 #ifdef SKYP
   wo=floatBitsToUint(vec4(sky(vec2(qq),qq),1.));return;}
 #elif defined(SEAP)
-  float hy=float(qq.y)-CY;if(hy<=-1.||hy>=40.)discard;ivec2 k=q;q=qq;HZ q=k;wo=floatBitsToUint(vec4(itm(clamp(sea(qq,hy,hz),0.,.97)),1.));return;}
+  float hy=float(qq.y)-CY;if(hy<=-1.||hy>=(uView>0?62.:40.))discard;ivec2 k=q;q=qq;HZ q=k;wo=floatBitsToUint(vec4(itm(clamp(sea(qq,hy,hz),0.,.97)),1.));return;}
 #else
   vec4 gs=vec4(.5,0,0,0);if(uGlsOn>.5){ivec2 g=qp-ivec2(138,50);if(g.x>=0&&g.y>=0&&g.x<344&&g.y<216)gs=texelFetch(uGls,g,0);}bool dr=gs.b>.5;
 
