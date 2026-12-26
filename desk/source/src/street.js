@@ -9,11 +9,13 @@ const HOUSE=[[P.mint,P.white,P.white,0,1],[P.pink,P.ice,P.ice,0,0],[P.cream,P.bl
 // pink, yellow, cream and mint stand in the open pane
 const ORDER=[2,0,6,3,4,5,1,7];
 const G=52,X0=-50,N=14,KERB=237;
+// one house is missing: a lane, where the sun goes down. LANE: its left and right end
+const GAP=9;export const LANE=[X0+GAP*G+5,X0+GAP*G+G];
 export function street(){const n4=W*H,d=new Uint8Array(n4*3*4);let lim=null;
  const put=(l,x,y,f,g=.5,ry=9,rx=9,a=0)=>{x=Math.round(x)+32;y=Math.round(y)-118;if(x<0||y<0||x>=W||y>=H||lim&&(l!=1||y<lim[0]||y>=lim[1]))return;const o=((l*H+y)*W+x)*4;d[o]=f<0?-f:64+f;d[o+1]=cl(g,0,1)*255;d[o+2]=cl(Math.round(ry*4),0,15)<<4|cl(Math.round(rx*4),0,15);d[o+3]=cl(a,0,1)*255};
  // ---- far: a few blocks in the haze above the roofs
  const far=towers((l,x,y,f,s=0)=>{x=Math.round(x)+32;y=Math.round(y)-118;if(x<0||y<0||x>=W||y>=H)return;const o=(y*W+x)*4;d[o]=f;d[o+1]=s*255;d[o+3]=255},(l,x,y,g,e,f,s=0)=>{for(let j=0;j<e;j++)for(let i=0;i<g;i++){const X=x+i+32,Y=y+j-118;if(X<0||Y<0||X>=W||Y>=H)continue;const o=(Y*W+X)*4;d[o]=f;d[o+1]=s*255;d[o+3]=255}});
- for(const[x,g,t,k]of[[20,16,122,0],[60,12,120,2],[96,18,124,0],[150,14,121,4],[176,20,125,0],[222,13,120,1],[246,17,124,0],[286,12,121,0],[301,16,125,2],[352,20,122,0],[376,11,119,4],[424,15,123,0],[442,19,126,2],[500,14,121,0],[530,20,124,1],[580,16,121,0]])far(0,x,g,t,k,.5,150);
+ for(const[x,g,t,k]of[[20,16,122,0],[60,12,120,2],[96,18,124,0],[150,14,121,4],[176,20,125,0],[222,13,120,1],[246,17,124,0],[286,12,121,0],[301,16,125,2],[352,20,122,0],[376,11,119,4],[500,14,121,0],[530,20,124,1],[580,16,121,0]])far(0,x,g,t,k,.5,150);
  // ---- the houses
  const open=new Set(),glow=(x,y,k)=>Math.exp(-((x-26)**2+((y-206)*1.15)**2)/170)*1.0;
  const house=k=>{const x0=X0+k*G,[wall,shut,trim,arch,jack]=HOUSE[ORDER[k%8]],q=(x,y,f,g,ry,rx,a)=>put(1,x0+x,y,f,g,ry,rx,a),id=k*7;
@@ -56,7 +58,15 @@ export function street(){const n4=W*H,d=new Uint8Array(n4*3*4);let lim=null;
   if(hs(k,62)<.6){const a=hs(k,63)<.5?10:39;q(a,226,P.red,.8);q(a+1,226,P.red,.8);q(a+2,226,P.red,.6);for(let i=0;i<3;i++)q(a+i,227,P.red,.4)}
   // rain pipe between two houses
   for(let y=150;y<217;y++)q(0,y,trim,y%13==0?.95:.35,E(y))};
- for(let k=0;k<N;k++)house(k);
+ for(let k=0;k<N;k++)if(k!=GAP)house(k);
+ {const[a,b]=LANE,q=(x,y,f,g,ry,rx,l)=>put(1,x,y,f,g,ry,rx,l);
+  // the end wall of the last house, turned to the lane
+  for(let y=126;y<236;y++)for(let x=a-5;x<a;x++){const t=y-126-(x-a+5)*2.4;if(t>=0)q(x,y,t<2?P.cap:P.cream,t<2?.7:x==a-1?.98:.80-.06*(y%9==0))}
+  // at the far end trees and a low roof; then the lane comes to us between two garden walls
+  for(let x=a;x<b;x++){const h=172-3*Math.sin((x-a)/9)-2*hs(x>>1,8),m=(a+b)/2,far=x>a+8&&x<a+34;for(let y=Math.round(h);y<198;y++)q(x,y,P.leaf,.10+.55*hs((x+((y>>1)&1))>>1,y>>1)-(y-172)*.006);
+   if(far){for(let y=176;y<182;y++)if(x-a-8>(182-y)*.5&&a+34-x>(182-y)*.5)q(x,y,P.tile,x%3?.55:.25);for(let y=182;y<194;y++)q(x,y,(x-a)%6>3&&y>184&&y<190?P.glass:P.cream,(x-a)%6>3&&y>184&&y<190?hs(x/6|0,7):.55)}
+   for(let y=193;y<235;y++){const w=5+(y-193)*.62,u=Math.abs(x-m);if(u<w)q(x,y,P.road,.55+.10*hs(x>>2,y));else if(u<w+1.5)q(x,y,P.pave,.7);else if(y>197+u*.35)q(x,y,y<199+u*.35?P.white:P.cream,y<199+u*.35?.8:.42)}}
+  for(let y=176;y<228;y++)q(b-7,y,P.iron,.35);for(let i=0;i<6;i++)q(b-7-i,175,P.iron,.35);for(let i=0;i<3;i++)q(b-13+i,176,P.lamp,1,9,9,1)}
  // ---- the pavement, the kerb in black and white, the road. g of the road: how far a dot is from the houses
  for(let x=-32;x<688;x++){for(let y=234;y<KERB;y++)put(1,x,y,P.pave,.55+.12*hs(x>>3,y)-(x%16==0?.2:0));put(1,x,KERB,(x/9|0)%2?P.white:P.iron,.6);put(1,x,KERB+1,(x/9|0)%2?P.white:P.iron,.25);
   for(let y=KERB+2;y<294;y++)put(1,x,y,P.road,.40+.10*hs(x>>2,y)+.10*hs(x>>5,y>>2));put(1,x,KERB+3,P.sun,.35);if(((x+400)%46)<22){put(1,x,252,P.white,.6);put(1,x,253,P.white,.5)}}
@@ -73,6 +83,6 @@ export function street(){const n4=W*H,d=new Uint8Array(n4*3*4);let lim=null;
   for(let i=0;i<2;i++){const D=i?1:-1,q=t/[31,43][i]+.45*i+.2,k=Math.floor(q),u=(q-k)*3.4;if(u<1&&hs(k,i+50)<.8)car(D>0?-90+u*820:730-u*820,D,k+i*2,D>0?258:249)}lim=null};
  live(3);
  // a click on a window opens or closes its shutters
- const at=(x,y)=>{if(y<155||y>193)return null;const k=Math.floor((x-X0)/G),r=x-X0-k*G,w=r<18?0:r<34?1:2;return k>=0&&k<N?k*3+w:null};
+ const at=(x,y)=>{if(y<155||y>193)return null;const k=Math.floor((x-X0)/G),r=x-X0-k*G,w=r<18?0:r<34?1:2;return k>=0&&k<N&&k!=GAP?k*3+w:null};
  const toggle=i=>{d.set(keep,o0);open.has(i)?open.delete(i):open.add(i);house(Math.floor(i/3));d.set(keep,o0);live(T);return[{x:0,y:H,w:W,h:H}]};
  return{w:W,h:H*3,d,rect,live,at,toggle}}

@@ -1,6 +1,6 @@
 // The shaders of the desk scene. All logical targets are stored top row first.
 import {PLACE,PX3,PHOTO} from './look.js';
-import {FLY,SHORE,SHIP,LION} from './skyline.js';import {SW as LW,ROWS,LS,LN,CRANES} from './port.js';
+import {FLY,SHORE,SHIP,LION} from './skyline.js';import {SW as LW,ROWS,LS,LN,CRANES} from './port.js';import {LANE} from './street.js';
 const f=v=>{const s=String(v);return s.includes('.')?s:s+'.'};
 export const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
@@ -117,8 +117,12 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  float gl=0.;if(f>=64){int i=f-64;gl=k.a;float ry=float(B>>4)*.25,rx=float(B&15)*.25,mo=smoothstep(.55,.95,uNight),up_=(1.-uNight+mo)*dry*(1.-.85*uSnow.x)*smoothstep(-.02,.10,uSunD.y),lz=max(abs(uSunD.z),.30),fr=max(smoothstep(.45,1.1,abs(uSunD.x)/max(-uSunD.z,.05)),smoothstep(.42,.62,uSunD.y)),low_=1.-smoothstep(.17,.45,uSunD.y);
   vec3 P=pow(STREET[i],vec3(i>7&&i<16?2.9:2.1))*(.40+1.15*k.g)*mix(1.,.86,uNoon*dry)*mix(vec3(1.),vec3(.62,.86,1.55),uNight),am=mix(toLin(vec3(.54,.40,.50)),toLin(vec3(.70,.72,.78)),uNoon)*.92;float dl=0.;
   if(i<2){dl=max(.87*uSunD.y+.5*lz*fr,0.);dl=mix(dl,.30+.55*exp(-pow((float(q.x)-mix(uSunPx.x,uMoonPx.x,step(.5,uNight)))/110.,2.)),low_*(1.-fr));}
-  else if(i==3||i==4||i==23)dl=uSunD.y*smoothstep(-1.5,1.5,uSunD.y/lz*(float(q.y)-232.)-9.*(1.-fr));
-  else{float v=ry>3.6?1.:smoothstep(-.12,.12,ry-uSunD.y/lz);if(uSunD.x<0.&&rx<3.6)v*=smoothstep(-.12,.12,rx+uSunD.x/lz);dl=v*fr*(.35+.65*lz);am*=mix(.58,1.,smoothstep(0.,1.6,ry));}
+  else if(i==3||i==4||i==23){dl=uSunD.y*smoothstep(-1.5,1.5,uSunD.y/lz*(float(q.y)-232.)-9.*(1.-fr));
+   // a low sun shines through the lane and lies on the road as a long bright field, and a little of it grazes the rest
+   float x=float(q.x)+max(float(q.y)-234.,0.)*4.3*uSunD.x/lz;dl=mix(dl,.14+2.3*smoothstep(${f(LANE[0]-3)},${f(LANE[0]+3)},x)*smoothstep(${f(LANE[1]+3)},${f(LANE[1]-3)},x),low_*(1.-fr));}
+  else{float v=ry>3.6?1.:smoothstep(-.12,.12,ry-uSunD.y/lz);if(uSunD.x<0.&&rx<3.6)v*=smoothstep(-.12,.12,rx+uSunD.x/lz);dl=v*fr*(.35+.65*lz);
+   // and it runs along the fronts: whatever stands out catches it, more on the side of the sun
+   float e=smoothstep(.60,.84,k.g);dl=max(dl,low_*(1.-fr)*(1.-uNight*.6)*(.16+.80*e)*(.35+.65*exp(-abs(float(q.x)-uSunPx.x)/130.)));am*=mix(.58,1.,smoothstep(0.,1.6,ry));}
   b=P*(am+dl*up_*mix(mix(vec3(1.60,.80,.40),vec3(.86,.78,.64),uNoon),vec3(1.2,1.9,3.4),mo));if(i==22||i==28)b=mix(b,hz*vec3(.55,.62,.75),i==22?.38*(1.-uNight):.0);nk=.17;haze=.02;
   if((i==3||i==4)&&uWet>.01)b=mix(b,b*.40+hz*.24*(1.-uNight),.8*uWet);}
  if(f==15){b=toLin(k.g<.45?vec3(.28,.50,.24):k.g<.72?vec3(.50,.62,.28):vec3(.66,.30,.62))*(.9+.5*uNoon);}
