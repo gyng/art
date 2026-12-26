@@ -328,7 +328,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
 #ifdef WHERE
  q=inside(q0);
  if(uSlid>.5&&seek(q0,q)<-1){ // it shows what stands next to it and further back
-  int own=stepOf(q),far=own;for(int s=1;s<20&&far>=own-1;s++)for(int k=0;k<4;k++){ivec2 t;int was=gO,b=seek(q0+(k==0?ivec2(s,0):k==1?ivec2(-s,0):k==2?ivec2(0,s):ivec2(0,-s)),t);if(b>-2&&b<far&&(b>-1||uTwo<.5&&far==own)){far=b;q=t;}else gO=was;}} // the view through the window only when nothing else was found first
+  int own=stepOf(q),far=own;for(int s=1;s<20&&far>=own-1;s++)for(int k=0;k<4;k++){ivec2 t;int was=gO,b=seek(q0+(k==0?ivec2(s,0):k==1?ivec2(-s,0):k==2?ivec2(0,s):ivec2(0,-s)),t);if(k==3&&t.y<401&&q0.y+int(uShift[6].y)>=401){gO=was;continue;} /* on the floor it never takes the wall above */if(b>-2&&b<far&&(b>-1||uTwo<.5&&far==own)){far=b;q=t;}else gO=was;}} // the view through the window only when nothing else was found first
  qs=q-ivec2(uCrop-uPan); // for the grain, which stays with the thing
 #if GX>99
  // the leaves of the two large plants swing on their stalks, the tips later and further. uLf: fern now and a moment ago, monstera now and a moment ago
@@ -880,7 +880,8 @@ int sh(vec4 c){return int(c.a*60.-29.5);}
 ivec2 to(vec2 p){p=floor(p);p.y=p.y<0.?-1.-p.y:p.y;return ivec2(clamp(floor(p/uS),vec2(0),uSize-1.));} // above the picture stands its mirror: a few rows, only where a turned view is smaller
 vec4 at(vec2 p){return texelFetch(uTex,to(p),0);}
 void main(){vec2 p=vec2(gl_FragCoord.x,uOut.y-gl_FragCoord.y);
- p.y=uKey.y+(p.y-uKey.y)/(1.+uKey.x*(p.x-uKey.z)); // rounded once, together with the way of the sheet; a turned view: what is on the side one turns to is smaller
+ float py=p.y;p.y=uKey.y+(p.y-uKey.y)/(1.+uKey.x*(p.x-uKey.z)); // rounded once, together with the way of the sheet; a turned view: what is on the side one turns to is smaller
+ if(p.y>py)p.y=mix(p.y,py,smoothstep(.70,1.,py/uOut.y)); // but there are no rows under the lowest one, so this ends there (the same in toQ, scene.js)
  if(uSmooth>.5)o=textureLod(uTex,(p+uOff[0])/uS/uSize,0.);
  else{
   // Each sheet has its own part of a point left over (uOff, from uSpan.xy to uSpan.zw, less than a point). So this place shows one of at most four points of the picture, and mostly all four are the same one.

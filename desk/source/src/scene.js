@@ -410,7 +410,7 @@ export function mountDesk(canvas,opt={}){
  const bend=v=>{const a=Math.min(1,Math.abs(v)/.97),k=.14*(1-st.say);return Math.sign(v)*(k*a+(1-k)*a**(4+6*st.say))};
  // a head has weight: it starts slowly, and it comes to rest without a swing
  const glide=(a,dt)=>{const p='p'+a,v='v'+a,w=4.4,d=st[p]-st['t'+a],b=(st[v]||0)+w*d,f=Math.exp(-w*dt);st[p]=st['t'+a]+(d+b*dt)*f;st[v]=(st[v]||0)*f-w*b*dt*f;if(Math.abs(st[p]-st['t'+a])<.0004&&Math.abs(st[v])<.002){st[p]=st['t'+a];st[v]=0}};
- const toQ=e=>{const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)/R.css+st.fr[0],c=CY-R.home[1],K=-(st.pan[0]+st.fr[0])/F/F;let y=(e.clientY-b.top)/R.css;y=c+(y-c)/(1+K*(x-st.fr[0]-R.w/2));return[x,y+st.fr[1]]},proj=(p,k)=>{const z=EYE[2]-p[2],s=st.sh[k??stepOf(1/z)];return[CX+(p[0]-EYE[0])/z*F-R.crop[0]-s[0],CY-(p[1]-EYE[1])/z*F-R.crop[1]-s[1]]};
+ const toQ=e=>{const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)/R.css+st.fr[0],c=CY-R.home[1],K=-(st.pan[0]+st.fr[0])/F/F;const y0=(e.clientY-b.top)/R.css;let y=c+(y0-c)/(1+K*(x-st.fr[0]-R.w/2));if(y>y0)y+=(y0-y)*ss(.7,1,y0*R.css/b.height);return[x,y+st.fr[1]]},proj=(p,k)=>{const z=EYE[2]-p[2],s=st.sh[k??stepOf(1/z)];return[CX+(p[0]-EYE[0])/z*F-R.crop[0]-s[0],CY-(p[1]-EYE[1])/z*F-R.crop[1]-s[1]]};
  const SP=[0,0,0,0],span=()=>{for(let k=0;k<2;k++){let a=1e9,b=-1e9;for(let i=k;i<56;i+=2)if(i>>1!=1){const v=st.off[i];if(v<a)a=v;if(v>b)b=v}SP[k]=a;SP[k+2]=b}return SP};
  const ids=()=>R.ids;
  const inTri=(p,a,b,c)=>{const s=(u,v)=>(v[0]-u[0])*(p[1]-u[1])-(v[1]-u[1])*(p[0]-u[0]),x=s(a,b),y=s(b,c),z=s(c,a);return x>=0&&y>=0&&z>=0||x<=0&&y<=0&&z<=0};
