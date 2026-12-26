@@ -158,9 +158,9 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
      // broad beams of unlike strength between the crowns, and in them the thin shadows of single branches, which are gone after a short way
      n=vn(vec2(k_*.55+uT*.02,uT*.05)),thin=mix(smoothstep(.30-e,.30+e,vn(vec2(k_*1.9+uT*.07,uT*.13+9.))),.8,smoothstep(20.,120.,far));
     ray+=smoothstep(122.,134.,y)*smoothstep(214.,196.,y)*smoothstep(.34-e,.54+e,n)*(.45+.75*vn(vec2(k_*.23+40.,3.)))*(.35+.65*thin)*1.25*exp(-far/mix(150.,90.,min(uHum.x,1.)))*smoothstep(0.,5.,far);}
-   if(ray>.01){float hv=float(q.y),x=float(q.x),swathe=.45+1.1*vn(vec2(x*.022-uT*.10,hv*.045+uT*.02)),low=exp(-max(234.-hv,0.)/15.)*(.3+1.4*vn(vec2(x*.05-uT*.16,hv*.12-uT*.05))),den=uHum.x*swathe+uHum.y*low;
+   ray=min(ray,.75);if(ray>.01){float hv=float(q.y),x=float(q.x),swathe=.45+1.1*vn(vec2(x*.022-uT*.10,hv*.045+uT*.02)),low=exp(-max(234.-hv,0.)/15.)*(.3+1.4*vn(vec2(x*.05-uT*.16,hv*.12-uT*.05))),den=uHum.x*swathe+uHum.y*low;
     float c=1./sqrt(1.+dot(D,D)/211600.),hg=min(pow(1.56-1.5*c,-1.5)*.0225,1.);vec3 L_=mix(mix(vec3(1.10,.56,.26),vec3(.62,.56,.44),uNoon),vec3(.10,.17,.34),mo);
-    v+=w*ray*(1.-exp(-den*1.5))*L_*mix(1.0,.58,smoothstep(.10,.28,uSunD.y))*(.55+.75*hg);
+    v+=w*ray*(1.-exp(-den*1.5))*L_*mix(1.0,.58,smoothstep(.10,.28,uSunD.y))*(.55+.75*hg)*(uSunPx.x<328.?.6:1.);
     // the dust: single specks that sink and drift, and shine only while they are in the light
     ivec2 m=q-ivec2(floor(uT*1.1),floor(uT*.45)),k_=ivec2(floor(vec2(m)/11.));float h=hs(k_);if(h<uHum.z){ivec2 at=k_*11+ivec2(vec2(hs(k_+31),hs(k_+77))*11.);if(m==at)v+=w*min(ray*1.6,1.)*L_*.60*(.5+.5*sin(uT*(1.+h*9.)+h*60.));}}}}
 #endif
@@ -610,7 +610,7 @@ void main(){ivec2 p2=ivec2(gl_FragCoord.xy);ivec2 q=p2*2+ivec2(uCrop);q=clamp(q,
   a+=uSunC*smoothstep(.02,.75,m)*mix(.62,.40,uNight)*(.35*exp(-l/90.)+.65*exp(-l/480.))*.085*zf*low*(1.-.6*uNight);}
  // Shafts: from the sun the ray to this point crosses the crown. Where the crown is open there, a shaft comes down; so each begins at a gap that one can see
  if(uShaft>.01){vec2 dq=vec2(q)-uRayPx;float l=length(dq);vec2 u=dq/max(l,1.);float g=0.,n=0.;for(int i=0;i<12;i++){vec2 s=uRayPx+u*(14.+float(i)*7.);if(length(s-uRayPx)>l)break;ivec2 k=ivec2(s)+pn,t=k-pn-ivec2(uCrop);if(k.x<0||k.y<54||idAt(k)!=0||any(lessThan(t,ivec2(0)))||t.x>=int(uSize.x)||t.y>=int(uSize.y))continue;n+=1.;g+=1.-step(.5,texelFetch(uTree,t,0).a);}
-  float e=n>2.?smoothstep(.34,.62,g/n):0.;a+=uSunC*e*uShaft*.070*smoothstep(60.,150.,l)*exp(-l/330.)*smoothstep(345.,270.,float(q.x))*smoothstep(.45,.75,u.y)*(id==0?.55:1.);}
+  float e=n>2.?smoothstep(.34,.62,g/n):0.;a+=uSunC*e*uShaft*.095*(.5+vn(vec2(float(q.x)*.022-uT*.10,float(q.y)*.045+uT*.02)))*smoothstep(60.,150.,l)*exp(-l/330.)*smoothstep(345.,270.,float(q.x))*smoothstep(.45,.75,u.y)*(id==0?.55:1.);}
  a*=uDust;
  // the panel stays dark: the light in front of it is one soft patch
  if(id==4||id==5){vec2 g=vec2(g0)-vec2(320.,226.);a*=.14+.62*exp(-dot(g,g)/420.);}
