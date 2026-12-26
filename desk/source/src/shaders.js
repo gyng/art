@@ -130,7 +130,6 @@ uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18
 // DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
 #ifdef DRY
 #define uWet 0.
-#define uSnow vec2(0.)
 #define uRain 0.
 #define FRONT 0.
 #define uBolt 0.
@@ -139,6 +138,10 @@ uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18
 #else
 #define MEDR uMed.x
 #define FRONT uStorm
+#endif
+// SNOWS: flakes, the drift on the ledge and the ice on the panes. Snow is rare, so this one is built only when some is on its way
+#if defined(SPLIT)&&!defined(SNOWS)
+#define uSnow vec2(0.)
 #endif
 // WHERE says for each point which point of the bake it shows, whether the curtain, the room or the view outside is there, and what the search found, in whole numbers. The other programs of this family read it. So the long search is built once, and made only when something moved
 // SKYP and SEAP draw the sky and the water by themselves, and SPLIT reads both: three programs that are built side by side are ready long before one that has it all. The numbers go over as they are, bit by bit

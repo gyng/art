@@ -92,7 +92,7 @@ _The room is traced once for each light; the browser mixes the layers and draws 
 
 1. **Bake.** The path tracer lights the room once for each light: parts of the sky, places of the sun, the lamp, the monitor. Each layer has soft shadows and several bounces.
 2. **Light.** The browser multiplies each layer by the live colour of its light. Direct sun, lamp light and the rim on the fur of the cat are worked out live. A change of the hour, the weather or the lamp needs no new bake.
-3. **Outside.** Clouds, sea, city, tree and rain are drawn each time. The stars are the real ones over Singapore, looking south, for the date of the visitor. Without `time`, each visit opens at one of eight good moments of the day.
+3. **Outside.** Clouds, sea, city, tree and rain are drawn each time. The stars are the real ones over Singapore, looking south, for the date of the visitor. Without `time`, each visit opens at one of eight good moments of the day. About three days in a hundred it snows: the snow settles, takes the light, and melts.
 4. **Things that move.** Tail, lamp, curtains, leaves and kopi are small simulations with springs, cloth and a water surface.
 5. **Pixels.** The last step puts an ordered dither only where there is a gradient, and takes each colour from a small palette.
 
