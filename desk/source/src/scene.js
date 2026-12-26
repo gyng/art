@@ -9,7 +9,7 @@ import {skyline,FLY} from './skyline.js';import {port} from './port.js';import {
 import {STARS} from './stars.js';
 import {NV,noise3,setNoise,makeNoise,wx,cloudType,sunThrough,skyTime,sidereal,moonAge} from './sky.js';
 import {SW,SH,prog,done,drawScreen,news,LET} from './screen.js';
-import {load} from './load.js';
+import {load,strip,wayOf} from './load.js';
 import * as G from './shaders.js';
 import {loadTree,TREES,KIND} from './tree.js';
 import {grove,EST,SHAPE} from './grove.js';
@@ -80,7 +80,7 @@ export function mountDesk(canvas,opt={}){
  // the second layer, what stands behind the near things: only a turned view shows it
  async function more(id){if(!files.geo2||!files.light2||R.two)return;if(!img.geo2){const[a,b]=await Promise.all([load(files.geo2),load(files.light2)]).catch(x=>{console.warn('Desk scene: without its second layer:',x);return[]});await rest(id);if(!b)return;img.geo2=a;img.light2=b}await fill(id,'geo',img.geo.h,img.geo2);await fill(id,'light',img.light.h,img.light2);R.two=1}
  // an upload holds the page for as long as the driver still builds programs, so each strip waits for it first
- const fill=async(id,k,y,m)=>{for(let i=0;i<m.n;i++){const s=await m.cut(i);await fence(id);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,(R||{})[k]?R[k].t:m.to);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y+i*256,gl.RGB,gl.UNSIGNED_BYTE,s);s.close();await rest(id)}};
+ let way=2;const fill=async(id,k,y,m)=>{for(let i=0;i<m.n;i++){const send=await strip(way,m,i*256,Math.min(256,m.h-i*256));await fence(id);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,(R||{})[k]?R[k].t:m.to);send(gl,y+i*256);await rest(id)}};
  // A driver finishes a program at its first draw. So each full-screen program draws one point as soon as it is linked, into a texture of the kind it will use, while the pictures still load.
  // With a fence behind each, the page has its turn between two. ready: the pictures are here, and what is left waits for oneByOne
  const KINDS={steps:8,glass:8,final:8,sky:33,sea:33,seek:35,where:32},FULL=['out','outW','outS','cloth',...ROOMS,'land','landP','landS','cloud','treeR','box','air','down','up','mug',...Object.keys(KINDS)];
@@ -93,7 +93,7 @@ export function mountDesk(canvas,opt={}){
    gl.bindFramebuffer(gl.FRAMEBUFFER,F[k]);gl.viewport(0,0,1,1);gl.useProgram(o.p);const S=Object.values(o.u).filter(u=>u.t in UNIT);for(const u of S)gl.uniform1i(u.l,UNIT[u.t]);gl.drawArrays(gl.TRIANGLES,0,3);for(const u of S)gl.uniform1i(u.l,0);o.drawn=true;await fence(id)}}
   finally{for(const x of all)gl.deleteTexture(x);for(const k in F)gl.deleteFramebuffer(F[k])}}
  // the context and the first programs: the driver works on them while the pictures load
- async function prepare(id,first){gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,powerPreference:'low-power',preserveDrawingBuffer:!!opt.keep,failIfMajorPerformanceCaveat:opt.lite!==false});if(!gl||!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))return false;gl.getExtension('OES_texture_float_linear');d3d=/Direct3D|D3D1/.test(renderer())||/Windows/.test(navigator.userAgent);par=gl.getExtension('KHR_parallel_shader_compile');if(!par){PROG.outS=[G.VS,def(G.SCENE,'SPLIT','SNOWS','LEAN')];/* there, out is the view alone and outW the pane over it */PROG.out=[G.VS,def(G.SCENE,'SPLIT','VIEW')];PROG.outW=[G.VS,def(G.SCENE,'PANE')]}mute=deaf=false;tiny=null;progs={};on_={};whole_=false;await rest(id);
+ async function prepare(id,first){gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,powerPreference:'low-power',preserveDrawingBuffer:!!opt.keep,failIfMajorPerformanceCaveat:opt.lite!==false});if(!gl||!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))return false;gl.getExtension('OES_texture_float_linear');d3d=/Direct3D|D3D1/.test(renderer())||/Windows/.test(navigator.userAgent);par=gl.getExtension('KHR_parallel_shader_compile');if(!par){PROG.outS=[G.VS,def(G.SCENE,'SPLIT','SNOWS','LEAN')];/* there, out is the view alone and outW the pane over it */PROG.out=[G.VS,def(G.SCENE,'SPLIT','VIEW')];PROG.outW=[G.VS,def(G.SCENE,'PANE')]}way=await wayOf(gl);await rest(id);mute=deaf=false;tiny=null;progs={};on_={};whole_=false;await rest(id);
   // Firefox builds one program after the other, in the queue that draws as well: one that comes later would stop the picture for seconds. So there all of them come first, in one go, and nothing else is asked of the queue until they are done: a full queue holds the page as well
   if(!par)first=[...new Set([...first,...INSIDE,...LATER])];asked=first;if(par){tiny=gl.createProgram();gl.attachShader(tiny,sh_(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(0,0,0,1);}'));gl.attachShader(tiny,sh_(gl.FRAGMENT_SHADER,'#version 300 es\nprecision lowp float;out vec4 o;void main(){o=vec4(1);}'));gl.linkProgram(tiny)}for(const n of first){link(n);await rest(id)}heard_();if(!par)for(const n of first)await linked(id,n);else await warm(id,first,()=>img);return true}
  async function build(id){
