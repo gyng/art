@@ -114,6 +114,9 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  // the edge towards a low sun takes its light, so a tower stands free of the cloud behind it
  if(l==0&&(f<13||f==30||f==31)&&uNight<.9){int s=int(sign(uSunPx.x-float(q.x)));float e=texelFetch(uCity,p+ivec2(s,0),0).r<.002?1.:f==3?.8:0.;v=mix(v,mix(vec3(1.,.50,.34),vec3(.95,.93,.90),uNoon)*.85,e*.62*(1.-uNight)*(1.-uStorm)*smoothstep(-.02,.08,uSunD.y)*(1.-.55*uNoon));}
  v+=vec3(.30,.11,.05)*uNight*exp(-pow((hy-88.)/34.,2.))*.30;o=vec4(itm(clamp(v,0.,.97)),float(f));}`;
+const STEP=`int step_(ivec2 q){int id=idAt(q);return id==0?-1:id==3?10:id==4||id==5||id==16?7:int(clamp((invZ(q)-.26)/.0185+2.,2.,27.));}`;
+// which sheet each point of the bake belongs to, made once: 0 for the window, else the sheet + 1. The second layer stands under the first
+export const STEPS=HEAD+COMMON+STEP+`out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);gO=p.y/GH;o=vec4(float(step_(p-ivec2(GX,GY+gO*GH))+1)/255.);}`;
 export const SCENE=HEAD+COMMON+`
 uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec3 uBar;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
 // DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
@@ -129,11 +132,17 @@ uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18
 #define FRONT uStorm
 #endif
 // WHERE says for each point which point of the bake it shows, whether the curtain, the room or the view outside is there, and what the search found, in whole numbers. The other programs of this family read it. So the long search is built once, and made only when something moved
+// SKYP and SEAP draw the sky and the water by themselves, and SPLIT reads both: three programs that are built side by side are ready long before one that has it all. The numbers go over as they are, bit by bit
 #ifdef WHERE
 #define ROOM
 out ivec2 wo;vec4 o;
+#elif defined(SKYP)||defined(SEAP)
+out uvec4 wo;vec4 o;uniform highp isampler2D uWhere;
 #else
 out vec4 o;uniform highp isampler2D uWhere;
+#endif
+#ifdef SPLIT
+uniform highp usampler2D uSkyT,uSeaT;
 #endif
 vec3 lay(int i,ivec2 q){vec3 v=texelFetch(uLight,q+ivec2((i%3)*GW+GX,(i/3+gO*6)*GH+GY),0).rgb;return v*v*uScale[i];}
 float gD=20.;
@@ -220,7 +229,13 @@ vec3 sea(ivec2 q,float hy,vec3 hz){vec2 Q=vec2(q);float f=clamp(hy/36.,0.,1.),wi
  return w*mix(vec3(1.),mix(vec3(1.35),vec3(.16,.18,.26),smoothstep(0.,16.,hy)),min(uRain*1.6,1.));}
 // Everything outside in front of the sky. What does not move comes from a picture that LAND draws when the light has changed
 vec3 city(ivec2 q,vec2 par,vec3 sk){vec3 c=sk;float hy=float(q.y)-CY;HZ gD=20.;gInk=false;
- if(hy>-1.&&hy<40.){float far=clamp(hy/22.,0.,1.);vec3 w=itm(clamp(sea(q,hy,hz),0.,.97));c=mix(c,w,mix(1.,smoothstep(-2.,5.,hy),min(uRain*2.,1.)));gD=mix(mix(14.,5.,min(uRain*2.,1.)),mix(1.6,.5,min(uRain*2.,1.)),far);}
+ if(hy>-1.&&hy<40.){float far=clamp(hy/22.,0.,1.);
+#ifdef SPLIT
+vec3 w=uintBitsToFloat(texelFetch(uSeaT,ivec2(gl_FragCoord.xy),0).rgb);
+#else
+vec3 w=itm(clamp(sea(q,hy,hz),0.,.97));
+#endif
+c=mix(c,w,mix(1.,smoothstep(-2.,5.,hy),min(uRain*2.,1.)));gD=mix(mix(14.,5.,min(uRain*2.,1.)),mix(1.6,.5,min(uRain*2.,1.)),far);}
  if(hy>-14.&&hy<8.){int x=q.x-int(uShipX);if(x>=0&&x<20){vec4 t=land(ivec2(x+${32+SHIP[0]},q.y+${SHIP[1]-182-118}));if(t.a>.5){c=t.a>13.5&&t.a<14.5?mix(c,t.rgb,.5):t.rgb;gD=8.;}}}
  // at night the gardens glow between the dark towers
  if(uNight>.05&&hy>-26.&&hy<22.){vec2 g=vec2(q)-vec2(322.,186.),k=vec2(q)-vec2(376.,187.);c+=uNight*(1.-.5*uRain)*(mix(vec3(.060,.022,.120),vec3(.100,.022,.070),.5+.5*sin(uT*.4))*exp(-dot(g,g)/220.)+vec3(.035,.024,.100)*exp(-dot(k,k)/300.))*(.7+.6*bay(q.yx+3));}
@@ -273,7 +288,8 @@ bool cloth(ivec2 q,ivec2 px){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.
 bool onCloth(ivec2 q){vec2 w=EYE.xy+vec2(float(q.x)+.5-CX,CY-float(q.y)-.5)*(2.855/F),e=clEd(w.y);return w.y<=2.42&&(w.x<=e.x&&w.x>CLL||w.x>=e.y&&w.x<CLR);}
 // The view moves with the pointer: each step of depth is a sheet that moves by whole points, uShift. Things stay in one piece: the cat is one sheet, and so is the monitor
 ivec2 inside(ivec2 q){return clamp(q,ivec2(-GX,-GY),ivec2(GW-GX-1,575));}
-int stepOf(ivec2 q){int id=idAt(q);return id==0?-1:id==3?10:id==4||id==5||id==16?7:int(clamp((invZ(q)-.26)/.0185+2.,2.,27.));}
+${STEP}
+uniform sampler2D uStep;int stepOf(ivec2 q){return int(texelFetch(uStep,q+ivec2(GX,GY+gO*GH),0).r*255.+.5)-1;} // from STEPS: the search asks for it at each step
 // which sheet one sees at a point, from the near ones to the far ones, and where in the picture that is: -1 through the window, -2 a place that nothing covers now
 uniform float uTwo;
 int seek(ivec2 p,out ivec2 q){ivec2 l=ivec2(99);int a=0,b=-3;for(int i=27;i>1;i--){ivec2 s=ivec2(uShift[i]);if(s!=l){l=s;q=inside(p+s);gO=0;a=stepOf(q);if(uTwo>.5){gO=1;b=stepOf(q);}}if(a==i){gO=0;return i;}if(b==i){gO=1;return i;}
@@ -320,8 +336,20 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
 #else
 #ifndef ROOM
  if(kind!=0)discard;}ivec2 qp=inside(q0+ivec2(uCSh));q=q0; // qp: the point of the pane, q: what stands behind it
- {ivec2 qq=q;if(uFx.x>.03&&q.y>158&&q.y<250&&q.x>250&&q.x<410){float a=uFx.x*smoothstep(158.,205.,float(q.y))*smoothstep(80.,45.,abs(float(q.x)-330.));qq.x+=int(round(sin(float(q.y)*.75+uT*17.+sin(float(q.x)*.21)*1.6)*a*1.7));}vec4 gs=vec4(.5,0,0,0);if(uGlsOn>.5){ivec2 g=qp-ivec2(138,50);if(g.x>=0&&g.y>=0&&g.x<344&&g.y<216)gs=texelFetch(uGls,g,0);}bool dr=gs.b>.5;
-  vec3 c=sky(vec2(qq),qq),c1=c;c=city(qq,uPar,c);
+ {ivec2 qq=q;if(uFx.x>.03&&q.y>158&&q.y<250&&q.x>250&&q.x<410){float a=uFx.x*smoothstep(158.,205.,float(q.y))*smoothstep(80.,45.,abs(float(q.x)-330.));qq.x+=int(round(sin(float(q.y)*.75+uT*17.+sin(float(q.x)*.21)*1.6)*a*1.7));}
+#ifdef SKYP
+  wo=floatBitsToUint(vec4(sky(vec2(qq),qq),1.));return;}
+#elif defined(SEAP)
+  float hy=float(qq.y)-CY;if(hy<=-1.||hy>=40.)discard;ivec2 k=q;q=qq;HZ q=k;wo=floatBitsToUint(vec4(itm(clamp(sea(qq,hy,hz),0.,.97)),1.));return;}
+#else
+  vec4 gs=vec4(.5,0,0,0);if(uGlsOn>.5){ivec2 g=qp-ivec2(138,50);if(g.x>=0&&g.y>=0&&g.x<344&&g.y<216)gs=texelFetch(uGls,g,0);}bool dr=gs.b>.5;
+
+#ifdef SPLIT
+  vec3 c=uintBitsToFloat(texelFetch(uSkyT,px,0).rgb),
+#else
+  vec3 c=sky(vec2(qq),qq),
+#endif
+  c1=c;c=city(qq,uPar,c);
  // the rising sun outshines the edge of the towers, so its disc stays round
  if(uSunPx.x<258.&&uNight<.5&&qq.y<int(CY)&&c!=c1)c=mix(c,vec3(9.,6.2,3.2),smoothstep(9.,8.2,length(vec2(qq)-uSunPx)/1.5)*(1.-uStorm)*step(.02,uSunB.r));
  if(uMoonPx.x<258.&&uNight>.5&&qq.y<int(CY))c=mix(c,c1,smoothstep(9.,8.4,length(vec2(qq)-uMoonPx)/1.5)*uMoonK);float tk=1.;{vec4 tr=texelFetch(uTree,clamp(px+qq-q,ivec2(0),ivec2(uSize)-1),0);if(tr.a>.5){c=tr.rgb;gInk=true;gLeaf=true;gWood=tr.a<.9;gD=.03;tk=.3;}}
@@ -348,6 +376,7 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   if(uGlsOn>.5&&!dr){c=mix(c,rl*.62,gs.g*(.05+.07*smoothstep(225.,252.,gy)));}
   if(dr){if(gs.r<.5)c*=mix(.30,1.,gs.r*2.);else c=mix(c,max(c*1.25,rl*1.25+c*.35),(gs.r-.5)*2.*(gs.a<.3?.62:1.));gInk=false;}
   o=vec4(c,gInk?gLeaf?gWood?-3.:-2.:-1.:0.);return;}
+#endif
 #else
  if(kind!=2)discard;}int id=idAt(q);
  vec3 alb=texelFetch(uGeo,q+ivec2(GX,GY+gO*3*GH),0).rgb;alb*=alb;vec4 nn=texelFetch(uGeo,q+ivec2(GX,GH+GY+gO*3*GH),0);vec3 n;n.xy=nn.xy*2.-1.;n.z=1.-abs(n.x)-abs(n.y);if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);
