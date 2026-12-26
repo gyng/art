@@ -102,7 +102,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  float nk=.42;if(f==7){b=toLin(vec3(.17,.105,.20));nk=.24;}if(f==9){b=toLin(hue(k.g)*.95);nk=.24;}if(f==12)b*=1.35;
  if(f>=20&&f<29){vec3 wall=toLin(mix(mix(vec3(.60,.42,.46),vec3(.40,.34,.44),uNight),vec3(.90,.89,.87),uNoon));b=wall*(f==21||f==23||f==24?mix(vec3(1.),vec3(.72,.92,1.30),uNight):f>21?mix(vec3(1.),vec3(1.12,.94,.74),uNight):vec3(1.))*pow(PAINT[f-20],vec3(1.6))*(f==20?.55+.9*k.g:.55+.50*k.g);nk=f==20?.30:.26;if(f==20)b*=mix(1.,.62,uNoon);if(f==20&&l==2){b=toLin(mix(vec3(.10,.21,.16),vec3(.50,.63,.27),k.g))*mix(mix(vec3(.80,.62,.42),vec3(1.12),uNoon),vec3(1.),uNight);nk=.16;}}
  // the port: each side of a thing has its own light from the sun, and the masts light the yard at night
- int B=int(k.b*255.+.5);float fl=0.,far=k.a*255./255.;
+ int B=int(k.b*255.+.5);float fl=0.;
  if(f>=32&&f<48){int s=B&3;fl=float(B>>2)/63.;vec3 N=s==0?vec3(0,1,0):s==1?vec3(-.839,0,.545):s==2?vec3(.545,0,.839):normalize(vec3(-.25,.5,.8));vec3 P=pow(PORT[f-32],vec3(2.1))*(.42+1.45*k.g)*mix(1.,.66,uNoon*dry);
   float mo=smoothstep(.55,.95,uNight),up_=(1.-uNight+mo)*dry*(1.-.85*uSnow.x)*smoothstep(-.02,.10,uSunD.y),low_=max(1.-smoothstep(.25,.75,uSunD.y),mo),dl=max(dot(N,uSunD),0.),vis=1.;
   // a low sun stands before us: it grazes the roofs and the ground, makes a path of light on them and glows along the steel
@@ -157,9 +157,14 @@ uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18
 #define MEDR 0.
 #else
 #define MEDR uMed.x
+#ifdef LEAN
+#define FRONT 0.
+#else
 #define FRONT uStorm
 #endif
+#endif
 // SNOWS: flakes, the drift on the ledge and the ice on the panes. Snow is rare, so this one is built only when some is on its way
+// LEAN: SNOWS without falling rain, drips and the storm, none of which snow has. For browsers that stand still while they build: it takes about half the time
 #if defined(SPLIT)&&!defined(SNOWS)
 #define uSnow vec2(0.)
 #endif
@@ -388,12 +393,14 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   c=medium(c,vec2(qq),gD);if(gD>19.&&uMed.y>.02){ // haze: brighter towards the sun, dull above the horizon, and a pale disc without rays
    float hk=smoothstep(.02,.35,uMed.y),d=length(vec2(qq)-uSunPx)/1.5,y=clamp(float(qq.y)/CY,0.,1.);c*=mix(vec3(1.),(mix(vec3(1.42,1.36,1.28),vec3(.74,.70,.78),smoothstep(-.1,1.05,y))+.35*exp(-d/80.)*(1.-uNight))*(.90+.20*bay((px+ivec2(uPan)).yx+3)),hk);if(uNight<.6&&d<8.6)c=mix(c,c*vec3(1.75,1.55,1.30),hk*(1.-uStorm));}
   float gx=float(q.x),gy=float(q.y);vec3 rl=mix(vec3(.36,.42,.50),vec3(.115,.120,.185),uNight)+uAirS*2.+uNight*(vec3(.50,.25,.09)*smoothstep(190.,245.,gy)*.75+GLOW(vec3(.34,.16,.48))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.)*.75)+vec3(.9,.95,1.3)*uBolt;
+#ifndef LEAN
   if(MEDR>.005&&uFall>.5){float sh=sheet(vec2(q)),wv=.35+1.3*vn(vec2(gx*.011-uT*.9,uT*.45)),r=0.;
    // the middle: thin and faint, many. near: few, long and fast. Both stay in their column of whole points, so nothing blinks between two columns
    for(int k=0;k<2;k++){if(float(k)>=uDeps)break;float len=k==0?9.:30.,sl=uSlant*(k==0?1.:1.25)+.03,v=k==0?170.:430.,xx=gx+gy*sl+float(k)*37.;int cx=int(floor(xx));float h=hs(ivec2(cx,k*31+5)),cel=len*(k==0?5.:9.),y=gy-uT*v*(.88+.24*h)+h*900.,n=floor(y/cel),f=(y-n*cel)/(len*(.6+.4*h));if(f>1.)continue;
      float d=(k==0?.26:.045)*MEDR*(.25+MEDR)*(k==0?(.4+.9*sh):1.)*wv;if(hs(ivec2(cx+int(n)*17,k+40))<d)r+=(k==0?.11:.15)*(1.+1.2*uNight)*(.35+.65*f);}
    // water that runs off the top of the frame, and off the leaves for a while after the rain
    c=mix(c,max(c,rl*.9+c*.3),min(r,.55));}
+#endif
   // the light on snow near the window: the sky, the street below, and what the desk lamp sends out through the glass
   if(uSnow.x+uSnow.y>.004){vec3 S0=mix(snowLie(1.),snowLie(1.)*.80,uNight)+uNight*(vec3(.42,.20,.075)*smoothstep(150.,250.,gy)+GLOW(vec3(.20,.08,.26))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.))+vec3(.9,.95,1.3)*uBolt;
    vec3 O=EYE+vec3((gx+.5-CX)/F,(CY-gy-.5)/F,-1.)*3.20,ld=O-uLampP;vec3 S1=S0+uLampC*(lampPro(O)*.9+.055/max(dot(ld,ld),.05));
@@ -404,12 +411,14 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
      vec2 a=(vec2(C)+vec2(.2+.6*h2,.15+.5*hs(C+ivec2(7,k*29+3))))*s;a.x+=sin(uT*(1.1+1.3*h2)+h*40.)*s*.22;ivec2 d=ivec2(floor(vec2(gx-wx,fy)-a+.5));if(d.x<0||d.y<0||d.x>=w||d.y>=w)continue;if(w==3&&(d.x!=1&&d.y!=1))continue;
      c=mix(c,(k<2?S0:S1)*(k==0?.72:k==1?.88:1.)+(k<2?vec3(0):uSunC*.12),(k==0?.55:k==1?.80:.95)*(w==3&&d!=ivec2(1)?.75:1.));gInk=false;}}
    // it drifts up on the ledge outside, higher in the corners, and a thin line lies on the bar of the window. Ferns of ice grow from the lower corners of the panes
-   if(uSnow.y>.03){float side=max(smoothstep(46.,0.,gx-138.),max(smoothstep(46.,0.,476.-gx),smoothstep(26.,0.,abs(gx-262.)))),hh=uSnow.y*(q.y>200?3.2+2.6*vn(vec2(gx*.045,3.))+5.*side*side:1.6);
+   if(uSnow.y>.03){float side=1.-min(smoothstep(0.,46.,gx-138.),min(smoothstep(0.,46.,476.-gx),smoothstep(0.,26.,abs(gx-262.)))),hh=uSnow.y*(q.y>200?3.2+2.6*vn(vec2(gx*.045,3.))+5.*side*side:1.6);
     for(int i=1;i<11;i++){if(float(i)>hh+.5)break;if(idAt(qp+ivec2(0,i))==10){float o_=clamp((float(i)+1.2)/(hh+.5),0.,1.);c=mix(S1*.52,S1,smoothstep(.45,1.,o_));gInk=false;break;}}
     float lo=smoothstep(150.,252.,gy),e=side*lo*uSnow.y,fe=abs(fract((gx*.7+gy*.45)*.11+vn(vec2(gx,gy)*.10)*1.6)-.5)*2.;if(e>.05&&vn(vec2(gx,gy)*.33)*.55+fe*.55<e*1.05){c=mix(c,S1*.85,.18+.34*e);gInk=false;}}}
+#ifndef LEAN
   if(uWet>.05&&uFall>.5){for(int k=0;k<2;k++){int w=k==0?19:27,cx=q.x/w;if(k==1&&q.x>255)break;float T=mix(.9,2.6,hs(ivec2(cx,71+k))),ph=uT/T+hs(ivec2(cx,72+k));float am=k==0?uWet*(.25+.75*min(uRain*2.,1.)):uWet*.55;if(hs(ivec2(cx,int(ph)+73))>am||q.x-cx*w!=3+int(hs(ivec2(cx,int(ph)*3))*float(w-6)))continue;float t=fract(ph)*T,y=(k==0?57.:110.+90.*hs(ivec2(cx,int(ph)+9)))+190.*t*t,l=1.+18.*t;if(gy<y&&gy>y-l)c=mix(c,max(c,rl),.55);}
    // splashes on the ledge outside and on the rail
    int by=q.y<200?0:idAt(qp+ivec2(0,1))==10?1:idAt(qp+ivec2(0,2))==10?2:0;float ry=gy-(CY+67.);if(ry>3.6&&ry<=5.5)by=ry>4.6?1:2;if(by>0&&uRain>.03){float t=floor(uT*11.)+floor(gx/3.)*.37;if(hs(ivec2(q.x/2+int(t)*7,int(t)*13+by))<uRain*(by==1?.20:.07))c=mix(c,rl*1.25,.75);}}
+#endif
   // the lit room in the pane. Both faces of the glass mirror it, so it is doubled; it only shows where the view is darker, and water breaks it up
   if(uGh>.01&&!dr){ivec2 g=q-ivec2(240,160)-uGhP;if(uWet>.05)g.x+=int(round((vn(vec2(q.x/3,q.y)*vec2(.5,.23))-.5)*7.*uWet));vec3 r=vec3(0);if(g.x>1&&g.y>0&&g.x<260&&g.y<112)r=texelFetch(uGho,g,0).rgb+texelFetch(uGho,g-ivec2(3,1),0).rgb*.5;
    vec2 m=max(abs(vec2(q-uGhP)-vec2(292.,229.))-vec2(40.,24.),0.);r+=(uScrC[0]+uScrC[1]+uScrC[2])*.15*exp(-length(m)/15.)*smoothstep(0.,5.,length(m));
@@ -690,7 +699,7 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy)+ivec2(uCrop)+ivec2(uPar)-ivec2(140,50
  if(all<11.)return;float v=s/w*8.;b/=w;vec3 c=wood?b>.5?uRamp[v>2.?3:2]:uBark[int(clamp(floor(v),0.,3.))]:leafC(min(v-.55,3.99),b*.86);
  if(far>n*.5)c=mix(c,uFar,uFarK);vec3 L=toLin(c);bool sn=false;
  // snow stays where a clump looks up: the sky is open above it, or it is lighter than what hangs below it
- if(uSnow.y>.02){float up=0.,dn=0.,wd=0.;for(int i=1;i<7;i++){vec4 k=texelFetch(uHi,q*3+ivec2(1,-i*2),0);up+=k.a<.5?1.:0.;k=texelFetch(uHi,q*3+ivec2(1,i*3),0);if(k.a>.5){dn+=k.r;wd+=1.;}}float g=wd>0.?s/w-dn/wd:.12,e=up/6.*.75+smoothstep(.0,.13,g)*.55+.42*(vn(vec2(q)*.21)-.5)+.06*(hs(q)-.5);if(wood)e=up/6.*.95-.10;
+ if(uSnow.y>.02){float up=0.,dn=0.,wd=0.;ivec2 hm=textureSize(uHi,0),hp=q*3+ivec2(1,0);if(hp.x<hm.x)for(int i=1;i<7;i++){int y=hp.y-i*2;vec4 k=y<0?vec4(0):texelFetch(uHi,ivec2(hp.x,y),0);up+=k.a<.5?1.:0.;y=hp.y+i*3;k=y>=hm.y?vec4(0):texelFetch(uHi,ivec2(hp.x,y),0);if(k.a>.5){dn+=k.r;wd+=1.;}}float g=wd>0.?s/w-dn/wd:.12,e=up/6.*.75+smoothstep(.0,.13,g)*.55+.42*(vn(vec2(q)*.21)-.5)+.06*(hs(q)-.5);if(wood)e=up/6.*.95-.10;
   float a=uSnow.y*1.25+e-1.33;if(a>0.){L=snowLie(smoothstep(.0,.42,a));sn=true;}}
  o=vec4(itm(L),sn?.93:wood?.8:1.);}`;
 // One leaf: a shape of two to five pixels. It shows where it differs from the mass behind it: light on dark in the lit parts, dark in between, few in the heart

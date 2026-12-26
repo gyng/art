@@ -10,21 +10,23 @@ export function port(){let done=false;const n4=W*H,d=new Uint8Array(n4*3*4),zb=n
  // For the shadows (LAND in shaders.js). Above: the yard from the air, how high it is built up, a cell is 1.5 m, 255 is 60 m. Below: the shape of a quay crane from its side, a cell is a metre; r: the frames of its legs, g: the boom and its stays between them, b: the same with the boom up
  const lie=new Uint8Array(SW*SH_*4),high=(s,n,S,M,h)=>{for(let j=Math.round((n-LN)/1.5);j<Math.round((n+M-LN)/1.5);j++)for(let i=Math.round((s-LS)/1.5);i<Math.round((s+S-LS)/1.5);i++)if(i>=0&&j>=0&&i<SW&&j<ROWS){const o=(j*SW+i)*4;lie[o]=Math.max(lie[o],h/60*255)}};
  const shape=(a,b,c,w=1)=>{const k=Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])))*2;for(let i=0;i<=k;i++){const x=Math.floor(a[0]+(b[0]-a[0])*i/k+60),y=Math.floor(a[1]+(b[1]-a[1])*i/k);for(let j=-1;j<=w;j++)for(let e=0;e<=w;e++)if(x+j>=0&&x+j<128&&y+e>=0&&y+e<112)lie[((ROWS+y+e)*SW+x+j)*4+c]=255}};
- const put=(l,x,y,f,s=0,b=0,a=255)=>{x=Math.round(x)+32;y=Math.round(y)-118;if(x<0||y<0||x>=W||y>=H)return;const o=((l*H+y)*W+x)*4;d[o]=f;d[o+1]=s*255;d[o+2]=b;d[o+3]=a};
+ // lim: for each layer the part where things move (R below). They draw only there, because only that is wiped and sent again
+ let lim=null;const off=(l,x,y)=>lim&&(x<lim[l][0]||y<lim[l][1]||x>=lim[l][2]||y>=lim[l][3]);
+ const put=(l,x,y,f,s=0,b=0,a=255)=>{x=Math.round(x)+32;y=Math.round(y)-118;if(x<0||y<0||x>=W||y>=H||off(l,x,y))return;const o=((l*H+y)*W+x)*4;d[o]=f;d[o+1]=s*255;d[o+2]=b;d[o+3]=a};
  const box2=(l,x,y,g,e,f,s=0,b=0)=>{for(let j=0;j<e;j++)for(let i=0;i<g;i++)put(l,x+i,y+j,f,s,b)};
  const cam=(s,n,y)=>{const Z=D0+A[1]*s+N[1]*n;return[328+460*(X0+A[0]*s+N[0]*n)/Z+32,178+460*(EYE_-y)/Z-118,1/Z,s,n,y]};
  // the lamps on tall masts, that light the yard at night
  const MAST=[[-150,-141],[-150,-77],[-20,-141],[-20,-45],[110,-110],[110,-45],[-175,30],[-150,95],[250,-77],[400,-77],[60,-215]];
  const flood=(s,n,y,f)=>{let v=0;for(const[a,b]of MAST){const e=[a-s,b-n,34-y],q=e[0]*e[0]+e[1]*e[1]+e[2]*e[2],r=Math.sqrt(q);if(r>150)continue;const c=f==0?e[2]/r:f==1?-e[1]/r:-e[0]/r;v+=Math.max(c,.10)*900/(q+500)}return cl(v,0,1)};
  // a dot of the port: the paint, how it varies, the side it shows (0 up, 1 to the yard, 2 to us along the quay, 3 a thin bar) with the light of the masts on it, and how far it is
- const dot=(i,iz,p,v,f,L)=>{if(iz<=zb[i])return;zb[i]=iz;const o=(n4+i)*4;d[o]=32+p;d[o+1]=cl(v,0,1)*255;d[o+2]=f|Math.round(L*63)<<2;d[o+3]=cl(1/iz/1500,0,1)*255};
+ const dot=(i,iz,p,v,f,L)=>{if(iz<=zb[i]||off(1,i%W,i/W|0))return;zb[i]=iz;const o=(n4+i)*4;d[o]=32+p;d[o+1]=cl(v,0,1)*255;d[o+2]=f|Math.round(L*63)<<2;d[o+3]=cl(1/iz/1500,0,1)*255};
  const tri=(a,b,c,f,ink)=>{const D=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(Math.abs(D)<1e-6)return;const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0])-.5)),x1=Math.min(W-1,Math.floor(Math.max(a[0],b[0],c[0])-.5)),y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1])-.5)),y1=Math.min(H-1,Math.floor(Math.max(a[1],b[1],c[1])-.5));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const u=((x+.5-a[0])*(c[1]-a[1])-(c[0]-a[0])*(y+.5-a[1]))/D,v=((b[0]-a[0])*(y+.5-a[1])-(x+.5-a[0])*(b[1]-a[1]))/D,w=1-u-v;if(u<-1e-4||v<-1e-4||w<-1e-4)continue;const iz=a[2]*w+b[2]*u+c[2]*v,i=y*W+x;if(iz<=zb[i])continue;const g=k=>(a[k]*a[2]*w+b[k]*b[2]*u+c[k]*c[2]*v)/iz,s=g(3),n=g(4),h=g(5),[p,q]=ink(s,n,h,f);dot(i,iz,p,q,f,flood(s,n,h,f))}};
  const quad=(a,b,c,e,f,ink)=>{const p=[a,b,c,e].map(q=>cam(...q));tri(p[0],p[1],p[2],f,ink);tri(p[0],p[2],p[3],f,ink)};
  const solid=(s,n,y,S,M,Y,ink)=>{const i=typeof ink=='function'?ink:()=>[ink,.5];if(!done&&y<16)high(s,n,S,M,y+Y);if(y+Y<EYE_)quad([s,n,y+Y],[s+S,n,y+Y],[s+S,n+M,y+Y],[s,n+M,y+Y],0,i);quad([s,n,y],[s+S,n,y],[s+S,n,y+Y],[s,n,y+Y],1,i);quad([s,n,y],[s,n+M,y],[s,n+M,y+Y],[s,n,y+Y],2,i)};
  // a bar of steel, w points wide
  const bar=(a,b,p,v=.5,w=1)=>{const P=cam(...a),Q=cam(...b),k=Math.max(1,Math.ceil(Math.max(Math.abs(P[0]-Q[0]),Math.abs(P[1]-Q[1]))));for(let i=0;i<=k;i++){const t=i/k,x=Math.floor(P[0]+(Q[0]-P[0])*t),y=Math.floor(P[1]+(Q[1]-P[1])*t),q=[0,1,2].map(j=>a[j]+(b[j]-a[j])*t);for(let j=0;j<w;j++)if(x+j>=0&&x+j<W&&y>=0&&y<H)dot(y*W+x+j,(P[2]+(Q[2]-P[2])*t)*1.004,p,v,3,Math.min(1,flood(...q,1)+.25*flood(...q,2)))}};
- const light=(s,n,y,f,v)=>{const p=cam(s,n,y),x=Math.floor(p[0]),q=Math.floor(p[1]),i=q*W+x;if(x<0||q<0||x>=W||q>=H||p[2]*1.01<zb[i])return;zb[i]=p[2]*1.01;put(1,x-32,q+118,f,v)};
+ const light=(s,n,y,f,v)=>{const p=cam(s,n,y),x=Math.floor(p[0]),q=Math.floor(p[1]),i=q*W+x;if(x<0||q<0||x>=W||q>=H||off(1,x,q)||p[2]*1.01<zb[i])return;zb[i]=p[2]*1.01;put(1,x-32,q+118,f,v)};
  const col=(i,j)=>{const h=hs(i,j);return PT.box+(h<.24?0:h<.44?1:h<.56?2:h<.70?3:h<.82?4:h<.93?5:6)};
  // boxes in stacks: each box has a colour of its own, and a dark line between two tiers where they are near
  const stack=(s,n,y,S,M,t,id,c0=col(id,3))=>solid(s,n,y,S,M,t*2.6,(a,b,h,f)=>{const k=f==0?t-1:cl(Math.floor((h-y)/2.6),0,t-1),r=(h-y)/2.6-k;const own=hs(id,k+5)<.16;return[own?col(id*7+k,id+k*31):c0,f==0?.66:(r<.30?.12:.52)+.14*hs(id,k)]});
@@ -75,7 +77,7 @@ export function port(){let done=false;const n4=W*H,d=new Uint8Array(n4*3*4),zb=n
  for(let x=20;x<640;x++)for(let y=250;y<252;y++)put(2,x,y,20,.12);ground((x,y,f,s)=>put(2,x,y,f,s),(x,y,g,e,f,s)=>box2(2,x,y,g,e,f,s));
 
  // What moves: the crabs of the cranes with their boxes, lorries on the quay and on the expressway, the flame of the refinery. It is drawn over a copy of the port, and only these parts of the sheet go to the graphics card again
- const R=[[262,118,206,104,1],[0,240,560,11,2],[FL[0]-3,FL[1]-7,8,8,0]],keep=d.slice(),kz=zb.slice(),rect=R.map(([x,y,w,h,l])=>({x:x+32,y:l*H+y-118,w,h})),cyc=CR.map((_,i)=>i*4.3);let last=-1;
+ const R=[[169,160,391,107,1],[-32,240,672,11,2],[FL[0]-3,FL[1]-7,8,8,0]],keep=d.slice(),kz=zb.slice(),rect=R.map(([x,y,w,h,l])=>({x:x+32,y:l*H+y-118,w,h})),cyc=CR.map((_,i)=>i*4.3);
  const back=()=>rect.forEach((r,k)=>{for(let j=0;j<r.h;j++){const a=(r.y+j)*W+r.x;d.set(keep.subarray(a*4,(a+r.w)*4),a*4);if(k==0){const b=a-n4;zb.set(kz.subarray(b,b+r.w),b)}}}),e=x=>x*x*(3-2*x),mix=(a,b,t)=>a+(b-a)*e(cl(t,0,1));
  const lorry=(s,n,to,id,load)=>{const f=to>0?1:-1;solid(s,n,1.2,12.2,2.5,load?2.7:.5,load?()=>[col(id,5),.6]:()=>[PT.road,.3]);solid(f>0?s+12.8:s-3.4,n,.6,2.8,2.5,2.9,()=>[PT.white,.6]);light(f>0?s+15.8:s-3.6,n+1.2,1.4,f>0?5:11,.2)};
  function live(t,dt){back();CR.forEach((c,i)=>{if(c.up||!i)return;cyc[i]+=dt*(c.fast>0?4:1);if(c.fast>0)c.fast-=dt;const q=cyc[i]/15,k=Math.floor(q),u=q-k,nS=9+34*hs(k,i+90),nQ=-18;let n,h,box=u<.62;if(u<.16){n=nQ;h=mix(4,43,u/.16)}else if(u<.42){n=mix(nQ,nS,(u-.16)/.26);h=43}else if(u<.55){n=nS;h=mix(43,36.5,(u-.42)/.13)}else if(u<.62){n=nS;h=36.5}else if(u<.72){n=nS;h=mix(36.5,44,(u-.62)/.1)}else if(u<.9){n=mix(nS,nQ,(u-.72)/.18);h=44}else{n=nQ;h=mix(44,7,(u-.9)/.1)}
@@ -84,6 +86,6 @@ export function port(){let done=false;const n4=W*H,d=new Uint8Array(n4*3*4),zb=n
   // on the expressway: lorries with boxes to the right, cars and a bus to the left. y 250 is the lowest row above the deck
   const road=(x,k)=>{x=Math.round(x);const h=hs(k,41);if(h<.55){const c=32+col(k,8);for(let i=0;i<27;i++)for(let j=0;j<7;j++)put(2,x+i,242+j,c,j==0?.9:i%4==0?.38:.6,1|6<<2,40);box2(2,x,249,28,1,7,.2);for(const w of[2,5,19,30])box2(2,x+w,249,2,2,7,.1);for(let j=0;j<7;j++)for(let i=0;i<6;i++)if(!(j<2&&i>4))put(2,x+28+i,243+j,37,j>0&&j<3&&i>2?.05:.6,1|6<<2,40);put(2,x+34,248,11,.2);put(2,x,248,19,.3)}else if(h<.7){const c=h<.62?35:34;for(let i=0;i<29;i++)for(let j=0;j<8;j++)put(2,x+i,242+j,j>0&&j<4&&i%5!=4?4:c,j>0&&j<4&&i%5!=4?.3:.6,j>0&&j<4&&i%5!=4?255:1|6<<2,j>0&&j<4?255:40);for(const w of[4,22])box2(2,x+w,249,3,2,7,.1);put(2,x+29,248,11,.2)}else{const c=[37,35,34,44][k&3];box2(2,x+2,246,6,2,28,.2);for(let i=0;i<11;i++)for(let j=0;j<2;j++)put(2,x+i,248+j,c,.6,1|6<<2,40);put(2,x+3,250,7,.1);put(2,x+8,250,7,.1);put(2,x+11,248,11,.2);put(2,x,248,19,.3)}};
   for(let i=0;i<7;i++){const q=t/19+i/7+.03*hs(i,2),k=Math.floor(q);road(-45+(q-k)*650,k*7+i)}
-  const g=1.5+2.2*hs(Math.floor(t*7),3);for(let j=0;j<=g;j++)for(let i=0;i<(j<g-1?2:1);i++)put(0,FL[0]+i+(j>1?Math.round(hs(Math.floor(t*7),j)):0),FL[1]-j,48,j/4);last=t}
- done=true;live(3,0);
- return{lie,depth:zb,w:W,h:H*3,d,rect,live,cranes:CR,at:(x,y)=>{let b=null,m=26;CR.forEach((c,i)=>{const p=cam(c.s,-8,48),k=Math.hypot(x+32-p[0],(y-118-p[1])*.6);if(!c.up&&k<m){m=k;b=i}});return b}}}
+  const g=1.5+2.2*hs(Math.floor(t*7),3);for(let j=0;j<=g;j++)for(let i=0;i<(j<g-1?2:1);i++)put(0,FL[0]+i+(j>1?Math.round(hs(Math.floor(t*7),j)):0),FL[1]-j,48,j/4)}
+ done=true;lim=[];R.forEach(([x,y,w,h,l])=>lim[l]=[x+32,y-118,x+32+w,y-118+h]);live(3,0);
+ return{lie,depth:zb,w:W,h:H*3,d,rect,live,cranes:CR,at:(x,y)=>{let b=null,m=26;CR.forEach((c,i)=>{const p=cam(c.s,-8,48),k=Math.hypot(x+32-p[0],(y-118-p[1])*.6);if(!c.up&&i&&k<m){m=k;b=i}});return b}}}
