@@ -12,7 +12,7 @@ export const about={name:'desk',title:'Desk',version:'@version@',decorative:true
  fit:c('Shape',{panel:'Cut around the monitor and the cat',scene:'The whole room'},'panel',host),fade:s('The foot fades into the page',true,host),shade:s('A darker place at the upper left for a name',true,host),safe:o('The part of the place that stays free of words, as [left, top, right, bottom] from 0 to 1, or a function of width and height',null,{...own,...host}),background:o('Colour of the page',"#09090b",host),
  occasion:c('Occasion',{date:'By date',none:'None',national:'National Day',labour:'Labour Day',newyear:"New Year's Eve"},'date'),
  opening:n('The moment at the start, the number of a still',0,7,1,null,{...own,...host}),
- intro:c('While the scene is built',{plain:'Nothing, then the still',glitch:'The still as a bad reception, with a bar on the monitor'},'plain',host),
+ intro:c('While the scene is built',{plain:'Nothing, then the still',fade:'The still at once, and the scene fades in over it'},'plain',host),
  still:s('Only the still picture, for example for a person who asks for less motion',false,host),
  lockAfter:n('Seconds until the monitor locks itself',10,86400,1,null,{...own,...host}),texts:o('Words on the monitor',null,{...own,...host}),room:o('A wider bake',null,{...own,...host})}};
 const LATER=['still','intro','opening','fit','safe','fade','shade','background','lockAfter','texts','room']; // only at mount

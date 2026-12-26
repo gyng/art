@@ -65,7 +65,7 @@ The piece fills the element and follows its size. Take the files that `files.jso
 | `safe` | the part of the place that words leave free: `[left, top, right, bottom]`, 0 to 1. Monitor, glass, cat, newspaper and lamp go there |
 | `texts` | words on the monitor, 15 capital letters, digits or spaces at most: `expired`, `refused`, `down`, `welcome`, `playedRefused`, `playedDown` |
 | `opening` | 0 to 7: one of eight chosen moments at the start. Give `still-<n>.webp` as `still.webp`, so that the still and the first picture agree |
-| `intro` | What stands there while the scene is built. `plain`: nothing, and the still after 3 seconds. `glitch`: the still at once as a bad reception that clears up as the work goes on, with a bar on the monitor. `ready` then comes with the scene, or with the still when the scene cannot run. Without effect for a person who asks for less motion |
+| `intro` | What stands there while the scene is built. `plain`: nothing, and the still after 3 seconds. `fade`: the still at once, and the scene fades in over it. `ready` then comes with the scene, or with the still when the scene cannot run. Without effect for a person who asks for less motion |
 | `still` | `true`: only the still, with the words of the monitor. The scene asks for no WebGL, fetches only the still, and never starts by itself. For example for a person who asks for less motion |
 | `room` | size and light of a wider bake; `dist/room.js` has it |
 
