@@ -2,7 +2,7 @@
 const W=656,H=576,F=460,CX=328,CY=178,EYE=[.12,1.42,2.95],PI=Math.PI;
 // a point of the room in the picture
 const PX3=p=>{const k=F/(EYE[2]-p[2]);return[CX+(p[0]-EYE[0])*k,CY-(p[1]-EYE[1])*k]};
-const SCALE=[0.3885,0.263,1.2372,0.0606,0.2319,0.1351,0.0676,0.0702,0.0691,0.1192,0.1875,0.0407,0.0926,0.0915,0.0741,0.0931,0.0767,0.2897];
+const SCALE=[0.3023,0.266,1.1976,0.0605,0.2321,0.1355,0.0669,0.07,0.0684,0.1195,0.1864,0.0408,0.0927,0.0915,0.0742,0.0935,0.0767,0.2895];
 // where the things on the desk stand: x, z and turn. bake/place.mjs hands the same numbers to the bake
 const PLACE={mug:[.205,.665],kb:[-.215,.75,-.12],mouse:null,news:[.405,.808,-.36],tissue:[.60,.835,.55],note:[-.735,.62,.26],sticky:1};
 const PAL='09090b 100d18 191327 261b44 372768 4c3082 6a409c 8a5ab8 3a1a34 5a2650 7e3568 9e468c c25c94 e48cae 54201f 86302f b8483c ea6854 f4895a fba45c ffc47c ffdca4 ffefc8 3a1f1c 5e3426 86502f b07842 c8683a 4a3450 80587c a8929e d8c4c0 1c2a54 34508e 6284bc a8c4e4 1b3a2c 3e7448 86efac 7dd3fc 47552b 98984a 6b4c40 94735c bb9a80 10261f 2a5a40 74a04a 2c3444 4b586c 7c8a9c b3bfcb'.split(' ').map(h=>[0,2,4].map(i=>parseInt(h.substr(i,2),16)/255));
