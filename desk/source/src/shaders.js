@@ -616,8 +616,8 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
 #endif
 #endif
 }`;
-// The room is three programs, each for one kind of thing: the wood (2), the cat (3), and all others (no number). With a fixed number the compiler drops what belongs to the others, so each is built in half the time
-export const room=k=>{const a='if(kind!=2)discard;}int id=idAt(q);',i=SCENE.indexOf(a);return SCENE.slice(0,i)+(k?`if(kind!=2||idAt(q)!=${k}){discard;return;}}const int id=${k};`:'if(kind!=2)discard;}int id=idAt(q);if(id==2||id==3){discard;return;}')+(k?SCENE.slice(i+a.length):SCENE.slice(i+a.length).replace(/\bid==[23]\b/g,'false').replace(/\bid!=[23]\b/g,'true'))};
+// The room is two programs: the wood with the cat (near: 2 and 3), and all others. Where an object cannot come the compiler drops what belongs to it, so each is built sooner than one for all. Wood and cat were two; together they take hardly longer to build than one of them
+export const room=near=>{const a='if(kind!=2)discard;}int id=idAt(q);',i=SCENE.indexOf(a),[ids,no]=near?[/\bid(==|!=)(?![23]\b)\d+\b/g,'id!=2&&id!=3']:[/\bid(==|!=)[23]\b/g,'id==2||id==3'];return SCENE.slice(0,i)+a+`if(${no}){discard;return;}`+SCENE.slice(i+a.length).replace(ids,(_,o)=>o=='!=')};
 // Light in the air: a few steps along the ray with shadow tests.
 export const AIR=HEAD+COMMON+`uniform int uSteps;uniform float uDust,uShaft;uniform vec4 uFl;uniform vec2 uRayPx;uniform sampler2D uTree;out vec4 o;
 bool onCl(vec2 q){vec2 w=EYE.xy+vec2(q.x+.5-CX,CY-q.y-.5)*(2.855/F),e=clEd(w.y);return w.x<e.x&&w.x>CLL||w.x>e.y&&w.x<CLR;}
