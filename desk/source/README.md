@@ -24,7 +24,7 @@ The room is a path-traced 3D model. The page mixes its light live, adds sky, sea
 | `t` | hour, 0 to 24; the hour stays |
 | `clock` | `cycle`, `hold`, `singapore` or `local` |
 | `speed` | speed of the fast day, 0.25 to 4 |
-| `w` | `fair`, `shower`, `after`, `rain`, `storm`, `haze`, or a number from 0 (haze) to 4 (storm) |
+| `w` | `fair`, `shower`, `after`, `rain`, `storm`, `haze`, `snow`, or a number from 0 (haze) to 4 (storm) |
 | `wind` | 0 to 1 |
 | `o` | the occasion: `none`, `national`, `labour` or `newyear`; without it the date decides |
 | `c` | left and right curtain, 0 to 1: `c=0.5,0` |

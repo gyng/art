@@ -5,7 +5,7 @@ const n=(label,min,max,step,def,more)=>({label,type:'number',min,max,step,defaul
 export const about={name:'desk',title:'Desk',version:'@version@',decorative:true,states:['attend','press','busy','boost','expired','refused','down'],files:FILES,options:{
  clock:c('Clock',{cycle:'Fast day',hold:'Stay at this hour',singapore:'Singapore time, now',local:'My time, now'},'cycle'),
  hour:n('Hour',0,24,.05,null,own),speed:n('Speed',.25,4,.25,1),
- weather:c('Weather',{fair:'Fair',shower:'Sun shower',after:'After the rain',rain:'Rain',storm:'Storm',haze:'Haze'},null,own),blend:n('Blend',0,4,.05,null,own),wind:n('Wind',0,1,.05,null,own),
+ weather:c('Weather',{fair:'Fair',shower:'Sun shower',after:'After the rain',rain:'Rain',storm:'Storm',haze:'Haze',snow:'Snow'},null,own),blend:n('Blend',0,4,.05,null,own),wind:n('Wind',0,1,.05,null,own),
  curtainLeft:n('Left curtain',0,1,.02,0),curtainRight:n('Right curtain',0,1,.02,0),lamp:s('Lamp',true),metal:c('Metal of the lamp',{bronze:'Bronze',silver:'Silver'},'bronze'),plug:s('The switches of the socket react to a click',true,host),
  sound:s('Sound',false),volume:n('Volume',0,1,.05,1),
  palette:o('Palette',null,own),dither:c('Dither',{none:'None',coarse:'Coarse grid',blue:'Film grain',dots:'Print dots',lines:'Scan lines'},null,own),pixels:s('Pixel look',true),fps:c('Pictures a second when the view turns',{30:'30',60:'60',72:'72',120:'120',144:'144',screen:'As many as the screen'},'60'),
@@ -44,7 +44,7 @@ export function mount(place,{files,state=null,on,options={},test}={}){
  d.sound.volume=v.volume;let heard=false;d.sound.change(x=>{if(!!x!==heard){heard=!!x;tell({type:'sound',on:heard})}});const loud=()=>{if(v.sound&&navigator.userActivation&&!navigator.userActivation.isActive)d.sound.wish();else d.sound.set(v.sound)};if(v.sound)d.sound.wish();
  d.ready.then(()=>settle());
  // a person can change some options in the picture itself. Look a moment after each hand, and when the curtain has come to rest
- const seen=()=>{if(gone||!up)return;const i=d.info,now={lamp:i.lamp,curtainLeft:i.covers[0],curtainRight:i.covers[1],blend:d.weather(),...v.clock=='hold'&&v.hour!==null&&{hour:((i.hour*24)%24+24)%24}};if(now.blend===null)delete now.blend;else if(v.weather&&v.blend===null&&Math.abs(now.blend-weatherAt(v.weather))<.01)delete now.blend;
+ const seen=()=>{if(gone||!up)return;const i=d.info,now={lamp:i.lamp,curtainLeft:i.covers[0],curtainRight:i.covers[1],blend:d.weather(),...v.clock=='hold'&&v.hour!==null&&{hour:((i.hour*24)%24+24)%24}};if(now.blend==='snow'){delete now.blend;if(v.weather!='snow'||v.blend!==null){v.weather='snow';v.blend=null;tell({type:'option',name:'weather',value:'snow'})}}else if(now.blend===null)delete now.blend;else if(v.weather&&v.blend===null&&Math.abs(now.blend-weatherAt(v.weather))<.01)delete now.blend;
   for(const k in now)if(typeof now[k]=='number'?Math.abs(now[k]-(v[k]??-9))>.03:now[k]!==v[k]){v[k]=now[k];tell({type:'option',name:k,value:now[k]})}};
  const weatherAt=k=>({haze:0,fair:1.5,after:1.5,shower:2.9,rain:3,storm:4})[k];
  const hand=()=>{timers.forEach(clearTimeout);timers=[60,900,3600].map(t=>setTimeout(seen,t))};addEventListener('pointerup',hand);canvas.addEventListener('wheel',hand,{passive:true});

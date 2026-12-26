@@ -28,7 +28,7 @@ const first=window.opening??null;
 const piece=window.piece=mount($('place'),{files:Object.fromEntries(about.files.map(f=>[f,'./'+(f=='still.webp'&&first!==null?`still-${first}.webp`:f)])),state:v.state,options:{...options(),opening:first,fit:'scene',intro:'fade',fade:false,shade:false,lockAfter:300,...room&&{room}},on(e){
  if(e.type=='ready'){const live=piece.desk.info.phase=='live';window.ok=live;why(live);$('open').hidden=embed||!live}
  if(e.type=='failed'){why(false);watch()}
- if(e.type=='option'){v[e.name]=e.value;if(e.name=='blend')v.weather=null;if(e.name=='hour')v.clock='hold';write()}
+ if(e.type=='option'){v[e.name]=e.value;if(e.name=='blend')v.weather=null;if(e.name=='weather')v.blend=null;if(e.name=='hour')v.clock='hold';write()}
  if(e.type=='sound')v.sound=e.on;show()}});
 const d=window.desk=piece.desk;watch();
 $('play').onclick=async()=>{const b=$('play'),t=$('why').firstChild;b.hidden=true;t.textContent='Starting. This can take a while.';await new Promise(f=>setTimeout(f,80));if(await d.force()!='live')t.textContent='The moving picture cannot run here. This is a still.'};

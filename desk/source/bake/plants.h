@@ -13,15 +13,15 @@ static void monsteraLeaf(Mesh&M,V at,V dir,V up,float L,float age,int seed,V gc)
  // half width along the blade: v=0 is the back of the two lobes, the stalk meets it at v=.17
  auto W=[=](float v){float t=cl(young?v:.10f+.90f*v,.0001f,.9999f);return Wm*powf(sinf(3.14159f*powf(t,.62f)),.62f)*(1-.30f*ss(.72f,1.f,t));};
  // side veins leave the midrib and run forward; s counts them
- auto vein=[=](float x,float v){return (v-.13f-.17f*fabsf(x))*NV/.80f+(x>0?.38f:0.f);};
+ auto vein=[=](float x,float v){float a=fabsf(x);return (v-.13f-.10f*a-.13f*a*a)*NV/.80f+(x>0?.38f:0.f)+.22f*(hsh(seed,6)-.5f);};
  auto f=[=](float x,float v){float a=fabsf(x),w=W(v),t=(v-.17f)*L,h=hsh(seed,1),wave=.012f*L*sinf(vein(x,v)*6.2832f)*a;
   V p=at+dir*(t-(age>.2f?.10f:0.f)*L*a*a*(v<.17f?1.f:0.f))+side*(x*w*(1-.10f*a*a));
   // it hangs towards the tip, folds up a little along the midrib and curls down at the margin
-  float sag=.34f*(.7f+.6f*h)*L*powf(std::max(v-.17f,0.f),2.f)+.10f*L*powf(std::max(.17f-v,0.f)*5.f,2.f)*a;return p+n0*(w*(young?1.1f:.34f)*a*(1-.62f*a)-sag+wave);};
- auto keep=[=](float x,float v){float a=fabsf(x);if(a*W(v)>W(v)*.995f)return false;if(!young&&v<.17f){float e=(a-.52f)/.50f,g=(.17f-v)/.17f;if(e*e+g*g>1)return false;} // two round lobes and the notch of the heart
-  if(young)return true;float s=vein(x,v),q=s-floorf(s),d=fabsf(q-.5f);int k=floorf(s)+(x>0?9:0);float deep=.36f+.26f*hsh(seed,k,3);if(s<.35f||s>NV-.25f)return true;
-  float gap=(.055f+.14f*ss(deep,1.f,a))*(1.f+.5f*hsh(seed,k,5));if(a>deep&&d<gap)return false; // a deep cut between two veins
-  if(age>.55f&&hsh(seed,k,7)<.75f){float e=(a-.225f)/.070f,g=d/.20f;if(e*e+g*g<1)return false;}return true;}; // and a hole near the midrib
+  float sag=(.42f+.30f*h)*L*powf(std::max(v-.17f,0.f),2.f)+(young?0.f:.34f*w*ss(.45f,1.f,a)*(.7f+.6f*hsh(seed,2)))+.10f*L*powf(std::max(.17f-v,0.f)*5.f,2.f)*a;return p+n0*(w*(young?1.1f:.64f)*a*(1-.62f*a)-sag+wave);};
+ auto keep=[=](float x,float v){float a=fabsf(x);if(a*W(v)>W(v)*.995f)return false;if(!young&&v<.17f){float e=(a-.56f)/.45f,g=(.17f-v)/.17f;if(e*e+g*g>1)return false;} // two round lobes and the notch of the heart
+  if(young)return true;float s=vein(x,v),q=s-floorf(s),d=fabsf(q-.5f);int k=floorf(s)+(x>0?9:0);float deep=.26f+.34f*hsh(seed,k,3);if(s<.35f||s>NV-.25f)return true;
+  float gap=(.070f+.17f*ss(deep,1.f,a))*(.8f+.6f*hsh(seed,k,5));if(a>deep&&d<gap)return false; // a deep cut between two veins
+  if(age>.55f&&hsh(seed,k,7)<.42f&&deep>.40f){float e=(a-.20f)/.075f,g=d/.15f;if(e*e+g*g<1)return false;}return true;}; // and a hole near the midrib
  auto c=[=](float x,float v,bool under){float a=fabsf(x),s=vein(x,v),q=fabsf(s-roundf(s)),w=W(v);V g=gc*(.86f+.30f*vn(V(x*3+seed,v*5,seed*1.7f)));
   g=g*(1.f+.16f*(q<.5f?ss(.16f,.42f,q):1)); // the blade rises between its veins
   if(q<.060f&&a>.05f&&a<.93f&&v>.15f)g=young?mix(g,gc*1.5f,.4f):g*.52f;
@@ -29,11 +29,11 @@ static void monsteraLeaf(Mesh&M,V at,V dir,V up,float L,float age,int seed,V gc)
   if(a>.94f)g=mix(g,V(.34f,.38f,.12f),.30f);if(under)g=mix(g,V(.24f,.31f,.17f),.55f);return g;};
  leafSheet(M,150,170,f,keep,c);}
 static void monstera(Mesh&M,V b,float S){struct F{V at,dir,up;float L,age;};
- const F l[]={{{-.33f,.50f,.10f},{-.66f,-.42f,.30f},{.10f,.80f,.75f},.37f,.9f},{{.17f,.60f,.05f},{.46f,-.60f,.30f},{-.05f,.65f,.85f},.38f,.8f},{{-.10f,.70f,-.05f},{-.34f,-.62f,.42f},{.02f,.55f,.9f},.36f,1.f},
-  {{-.43f,.26f,.22f},{-.50f,-.62f,.25f},{.05f,.75f,.8f},.30f,.6f},{{.34f,.36f,.20f},{.52f,-.66f,.20f},{-.10f,.7f,.8f},.32f,.7f},{{-.13f,.32f,.30f},{-.12f,-.80f,.30f},{.05f,.45f,.95f},.28f,.6f},
+ const F l[]={{{-.33f,.50f,.10f},{-.66f,-.42f,.30f},{.10f,.80f,.75f},.40f,.9f},{{.17f,.60f,.05f},{.46f,-.60f,.30f},{-.05f,.65f,.85f},.41f,.8f},{{-.10f,.70f,-.05f},{-.34f,-.62f,.42f},{.02f,.55f,.9f},.36f,1.f},
+  {{-.41f,.27f,.22f},{-.66f,-.44f,.25f},{.22f,.72f,.75f},.26f,.6f},{{.32f,.38f,.20f},{.44f,-.72f,.24f},{.86f,.42f,.16f},.33f,.7f},{{-.13f,.32f,.30f},{-.12f,-.80f,.30f},{.05f,.45f,.95f},.28f,.6f},
   {{-.34f,.76f,-.16f},{-.80f,.02f,-.02f},{.10f,.95f,.42f},.30f,.7f},{{.10f,.84f,-.10f},{.16f,.62f,.12f},{-.55f,-.05f,.8f},.20f,.0f},{{.14f,.33f,.33f},{.22f,-.78f,.32f},{0,.5f,.95f},.25f,.5f}};
  int k=0;for(const F&q:l){V at=b+q.at*S;float h=hsh(k,41);V foot=b+V(.045f*cosf(k*2.4f),-.02f,.045f*sinf(k*2.4f)),mid=foot+(at-foot)*.30f+V(0,(at.y-foot.y)*.62f+.03f,0);
-  V g=q.age<.2f?V(.20f,.37f,.075f):mix(V(.045f,.155f,.062f),V(.085f,.215f,.070f),h);stalk(M,foot,mid,at,.0095f*S,.0058f*S,q.age<.2f?V(.20f,.33f,.09f):V(.095f,.19f,.065f));monsteraLeaf(M,at,q.dir,q.up,q.L*S,q.age,k+3,g);k++;}}
+  V g=q.age<.2f?V(.20f,.37f,.075f):mix(V(.045f,.155f,.062f),V(.085f,.215f,.070f),h);stalk(M,foot,mid,at,.0125f*S,.0058f*S,q.age<.2f?V(.20f,.33f,.09f):V(.095f,.19f,.065f));monsteraLeaf(M,at,q.dir,q.up,q.L*S,q.age,k+3,g);k++;}}
 // Bird's nest fern: long whole fronds with a wavy edge and a dark midrib, all from one heart, the young ones upright and light
 static void nestFern(Mesh&M,V b,float S){const int N=15;for(int k=0;k<N;k++){float q=k/(float)(N-1),an=k*2.39996f+1.75f,up=mixf(1.45f,.72f,powf(q,.9f)),L=S*mixf(.70f,.98f,ss(0,.5f,q))*(.9f+.2f*hsh(k,71)),W=L*mixf(.105f,.140f,q);V d=norm(V(cosf(an),0,sinf(an)*.45f+.10f)),v0=d*cosf(up)+V(0,sinf(up),0),s=norm(cross(v0,V(0,1,.02f)));if(len(cross(v0,V(0,1,.02f)))<.05f)s=V(1,0,0);V n0=cross(s,v0);
   V g=mix(V(.215f,.40f,.095f),V(.085f,.245f,.075f),ss(0,.7f,q)*(.8f+.2f*hsh(k,72)));float ph=hsh(k,73)*6;
