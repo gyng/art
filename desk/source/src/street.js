@@ -8,8 +8,8 @@ const W=720,H=176,P=ST;
 const HOUSE=[[P.mint,P.white,P.white,0,1],[P.pink,P.ice,P.ice,0,0],[P.cream,P.blue,P.blue,0,0],[P.grey,P.ice,P.sky,0,1],[P.terra,P.ox,P.ox,0,0],[P.lilac,P.pale,P.white,1,1],[P.sky,P.pale,P.sky,0,0],[P.sun,P.green,P.white,1,0]];
 // pink, yellow and cream stand in the open pane
 const ORDER=[7,2,0,3,5,6,4,1];
-// Two houses stand together, then comes an alley. ALLEY: where one of them begins, how wide it is, and how far it is to the next. The sun goes down in this one
-export const ALLEY=[458,14,118];
+// Two houses stand together, then comes an alley. ALLEY: where one of them begins, how wide it is, and how far it is to the next. The sun goes down behind the houses to the right of this one, and only its light comes through
+export const ALLEY=[400,14,118];
 const G=52,N=16,KERB=237,XH=k=>ALLEY[0]+ALLEY[1]-5*ALLEY[2]+ALLEY[2]*(k>>1)+G*(k&1);
 export function street(){const n4=W*H,d=new Uint8Array(n4*3*4);let lim=null;
  const put=(l,x,y,f,g=.5,ry=9,rx=9,a=0)=>{x=Math.round(x)+32;y=Math.round(y)-118;if(x<0||y<0||x>=W||y>=H||lim&&(l!=1||y<lim[0]||y>=lim[1]))return;const o=((l*H+y)*W+x)*4;d[o]=f<0?-f:64+f;d[o+1]=cl(g,0,1)*255;d[o+2]=cl(Math.round(ry*4),0,15)<<4|cl(Math.round(rx*4),0,15);d[o+3]=cl(a,0,1)*255};

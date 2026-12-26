@@ -149,6 +149,14 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  if(f==10){float t=.5+.5*sin(uT*.55+k.g*6.-hy*.09),u=.5+.5*sin(uT*.37+k.g*9.+float(q.x)*.12);b=mix(toLin(mix(vec3(.72,.42,.56),vec3(.60,.38,.62),uNoon)),mix(mix(vec3(.34,.10,.72),vec3(.85,.14,.52),t),vec3(.12,.34,.90),u*u*.8)*.85,uNight);b*=1.+uSteel*(.6+.8*step(.5,fract(uT*1.3+k.g*3.)));}
  if(f==15)b+=uNight*vec3(.42,.12,.48)*(.35+.65*smoothstep(196.,182.,float(q.y)))*(.5+.6*k.g);
  vec3 v=mix(b,hz,haze*(f==10?1.-uNight*.8:mix(1.,.55,uNight)));
+#ifdef STREETS
+ // Shafts. The sun stands low behind the houses, and its light comes to us through the alleys. All its rays run away from the point where it stands, so the way from there to this point shows through which alley they came and how high over the ground;
+ // the crowns at the far end cut them into beams that drift a little. Behind a house wall there is none
+ float ray=0.;if(l==1&&dry>.01&&uSnow.x<.9){float mo=smoothstep(.55,.95,uNight);vec2 S=mix(uSunPx,uMoonPx,step(.5,uNight)),D=vec2(q)-S;float w=(1.-uNight+mo*.35)*dry*(1.-uSnow.x)*smoothstep(-.02,.06,uSunD.y)*(1.-smoothstep(.30,.55,uSunD.y));
+  if(w>.01)for(int i=-3;i<3;i++){float g=${f(ALLEY[0]+1+ALLEY[1]/2)}+float(i)*${f(ALLEY[2])},t=(g-S.x)/(abs(D.x)<.5?.5:D.x);if(t<=0.||t>=1.)continue;float y=S.y+D.y*t,n=vn(vec2(D.y/max(abs(D.x),1.)*mix(24.,12.,smoothstep(.10,.28,uSunD.y))*(uNight>.5?.6:1.)+float(i)*7.+uT*.05,uT*.11));
+   ray+=w*smoothstep(122.,134.,y)*smoothstep(214.,196.,y)*smoothstep(.36,.60,n)*exp(-abs(float(q.x)-g)/105.)*smoothstep(0.,5.,abs(float(q.x)-g));}}
+ v+=ray*mix(mix(vec3(1.10,.56,.26),vec3(.62,.56,.44),uNoon),vec3(.10,.17,.34),smoothstep(.55,.95,uNight))*mix(.60,.34,smoothstep(.10,.28,uSunD.y));
+#endif
  if(f==4){float s=k.g;float nt=clamp(uNight*1.5-s*.5,0.,1.);float on=step(1.-.46*max(nt,uStorm*.5),fract(s*7.13+floor(uWT*.05+s*9.)*.37));bool hand=k.b>.25;if(hand)on=k.b<.75?1.:0.;if(uFx.y>=0.&&float(q.x)>640.-uFx.y*560.+s*70.)on=1.;vec3 wc=s<.62?vec3(1.,.55,.20):s<.86?vec3(1.,.78,.46):vec3(.42,.66,.95);v=mix(l==2?v*.7:v*.80,wc*(l==0?.40:l==1?.52:.72),on*(hand?max(uNight,.75):max(max(uNight,uStorm*.5),uFx.y>=0.?.5:0.)));if(uNight<.5&&uStorm<.2&&fract(s*31.7)>.90)v=mix(v,hz*1.5+vec3(.12,.05,.02),.6);}
  if(f==29){float t=floor(k.b*12.8+.5),h=hs(ivec2(q.x+int(t)*7,q.y/3)),dim=.45+.55*hs(ivec2(q.x/5,q.y/9));if(q.y%3!=0&&h<.36*dim+.03)v=mix(v,mix(vec3(1.,.62,.28),vec3(1.,.82,.52),hs(ivec2(q.y/3,q.x/2)))*(.16+.60*h),clamp(uNight*1.4-h*.8,0.,1.));
   float gu=fract(uSunPx.x*.011+t*.31),gv=smoothstep(.13,.0,abs(k.g-gu-(float(q.y)-170.)*.006));gv*=smoothstep(26.,8.,abs(float(q.y)-160.-t*9.));v+=vec3(1.,.62,.34)*gv*lowS*.55+vec3(.9,.95,1.)*gv*uNoon*dry*.10;}
