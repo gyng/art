@@ -23,7 +23,7 @@ export interface About {
   readonly states: readonly string[];
   /** What a host may set at mount and with `set`, and all that a panel of controls needs. */
   readonly options: Readonly<Record<string, Option>>;
-  /** The files that `files` must name. Empty for a piece that is only its module. */
+  /** The files that belong to the piece, for `files`. Empty for a piece that is only its module. A script among them is a worker, which the piece starts from its address. */
   readonly files: readonly string[];
 }
 

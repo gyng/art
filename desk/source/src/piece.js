@@ -1,6 +1,6 @@
 // Desk as a piece for any page: about and mount, as piece.d.ts says. Everything else stays inside. `test` and `desk` are for the tests and for the page of the piece itself
 import {mountDesk} from './scene.js';
-const FILES=['geo.webp','light.webp','tree.bin','still.webp','geo2.webp','light2.webp'];
+const FILES=['geo.webp','light.webp','tree.bin','still.webp','geo2.webp','light2.webp','warm.js'];
 const n=(label,min,max,step,def,more)=>({label,type:'number',min,max,step,default:def,...more}),c=(label,choices,def,more)=>({label,type:'choice',choices,default:def,...more}),s=(label,def,more)=>({label,type:'switch',default:def,...more}),o=(label,def,more)=>({label,type:'other',default:def,...more}),own={nullable:true},host={host:true};
 export const about={name:'desk',title:'Desk',version:'@version@',decorative:true,states:['attend','press','busy','boost','expired','refused','down'],files:FILES,options:{
  clock:c('Clock',{cycle:'Fast day',hold:'Stay at this hour',singapore:'Singapore time, now',local:'My time, now'},'cycle'),
@@ -14,9 +14,10 @@ export const about={name:'desk',title:'Desk',version:'@version@',decorative:true
  occasion:c('Occasion',{date:'By date',none:'None',national:'National Day',labour:'Labour Day',newyear:"New Year's Eve"},'date'),
  opening:n('The moment at the start, the number of a still',0,7,1,null,{...own,...host}),
  intro:c('While the scene is built',{plain:'Nothing, then the still',fade:'The still at once, and the scene fades in over it'},'plain',host),
+ start:c('How it starts',{usual:'As soon as it can',gentle:'The still until all of the first picture is there; a worker builds the programs, so that the page is not held'},'usual',host),
  still:s('Only the still picture, for example for a person who asks for less motion',false,host),
  lockAfter:n('Seconds until the monitor locks itself',10,86400,1,null,{...own,...host}),texts:o('Words on the monitor',null,{...own,...host}),room:o('A wider bake',null,{...own,...host})}};
-const LATER=['still','intro','opening','fit','safe','fade','shade','background','lockAfter','texts','room']; // only at mount
+const LATER=['still','intro','start','opening','fit','safe','fade','shade','background','lockAfter','texts','room']; // only at mount
 const hex=v=>typeof v=='string'&&/^#[0-9a-f]{6}$/i.test(v),plain=v=>!!v&&typeof v=='object'&&!Array.isArray(v);
 const OTHER={safe:v=>typeof v=='function'||Array.isArray(v)&&v.length==4&&v.every(x=>typeof x=='number'&&x>=0&&x<=1)&&v[0]<v[2]&&v[1]<v[3],palette:v=>Array.isArray(v)&&v.length>1&&v.length<53&&v.every(hex),background:hex,texts:v=>plain(v)&&Object.entries(v).every(([k,x])=>['expired','refused','down','welcome','playedRefused','playedDown'].includes(k)&&/^[A-Z0-9 ]{1,15}$/.test(x)),room:v=>plain(v)&&v.w>0&&v.x>=0&&Array.isArray(v.scale)};
 const wrong=(k,v)=>{const a=Object.hasOwn(about.options,k)?about.options[k]:null;if(!a)return`Desk has no option "${k}"`;if(v===null&&a.nullable)return'';
@@ -26,7 +27,7 @@ const known=v=>{if(v!==null&&!about.states.includes(v))throw TypeError(`Desk has
 
 export function mount(place,{files,state=null,on,options={},test}={}){
  if(!(place instanceof Element))throw TypeError('Desk: the first argument must be an element');known(state);const v={};for(const k in about.options)v[k]=about.options[k].default;Object.assign(v,check(options,true));
- if(files)for(const f of FILES.slice(0,4))if(typeof files[f]!='string')throw TypeError(`Desk: files has no address for ${f}`);const at=f=>files?files[f]:new URL('./'+f,import.meta.url).href,at2=i=>files&&!files[FILES[i]]||v.fit=='scene'?undefined:at(FILES[i]);
+ if(files)for(const f of FILES.slice(0,4))if(typeof files[f]!='string')throw TypeError(`Desk: files has no address for ${f}`);const at=f=>files?files[f]:new URL('./'+f,import.meta.url).href,at2=i=>files&&!files[FILES[i]]||v.fit=='scene'?undefined:at(FILES[i]),gentle=v.start=='gentle';
  const box=document.createElement('div'),canvas=document.createElement('canvas');box.style.cssText='position:relative;width:100%;height:100%;overflow:hidden';canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:'+(v.fit=='scene'?'none':'pan-y');box.append(canvas);place.append(box);
  let d=null,gone=false,settle,up=false,shown=null,timers=[];const ready=new Promise(f=>settle=f);
  // a host that fails in its own callback must not stop the piece
@@ -36,7 +37,7 @@ export function mount(place,{files,state=null,on,options={},test}={}){
  // from one state to the next. The words on the monitor stay while somebody is only at the button
  const go=k=>{const was=shown;if(k===was)return;shown=k;if(was=='boost'||k===null&&was&&act[was]&&was!='attend')d.notice('reset');else if(act[was]&&!act[k])d.notice('leave');if(says&&(k===null||k=='busy'||k=='boost')){says=false;d.setNotice(null)}if(k&&act[k])d.notice(act[k]);else if(k){says=true;d.setNotice(k)}};let says=false;
  let want=state;
- d=mountDesk(canvas,{files:{geo:at(FILES[0]),light:at(FILES[1]),tree:at(FILES[2]),still:at(FILES[3]),geo2:at2(4),light2:at2(5)},opening:v.opening??undefined,clock:v.hour===null?v.clock:v.hour%24,weather:sky(),look:look(),occasion:v.occasion,metal:v.metal,view:v.view,views:v.views,plug:v.plug,pixel:v.pixels,fps:v.fps,fit:v.fit=='scene'?'scene':undefined,safe:v.safe||undefined,fade:v.fade,intro:v.intro,name:v.shade,background:v.background,lock:v.lockAfter||0,texts:{...said,...welcome&&{welcome}},played:{...T.playedRefused&&{refused:T.playedRefused},...T.playedDown&&{down:T.playedDown}},room:v.room||undefined,lite:v.still||undefined,...test,
+ d=mountDesk(canvas,{files:{geo:at(FILES[0]),light:at(FILES[1]),tree:at(FILES[2]),still:at(FILES[3]),geo2:at2(4),light2:at2(5),warm:gentle&&(!files||files[FILES[6]])?at(FILES[6]):undefined},gentle,opening:v.opening??undefined,clock:v.hour===null?v.clock:v.hour%24,weather:sky(),look:look(),occasion:v.occasion,metal:v.metal,view:v.view,views:v.views,plug:v.plug,pixel:v.pixels,fps:v.fps,fit:v.fit=='scene'?'scene':undefined,safe:v.safe||undefined,fade:v.fade,intro:v.intro,name:v.shade,background:v.background,lock:v.lockAfter||0,texts:{...said,...welcome&&{welcome}},played:{...T.playedRefused&&{refused:T.playedRefused},...T.playedDown&&{down:T.playedDown}},room:v.room||undefined,lite:v.still||undefined,...test,
   tell(type,x){if(gone)return;if(type=='ready'&&!x.still||type=='ready'&&d&&d.info.phase=='live')first();tell({type,...x});if(type=='ready'||type=='failed')settle()}});
  // the still says it as well, while the scene is not there
  const hint=()=>d.setNotice(SAY.includes(want)?want:null);hint();
