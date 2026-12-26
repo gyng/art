@@ -154,13 +154,15 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  // the crowns at the far end cut them into beams that drift a little, and since the sun is a disc, the edges of a beam get softer the further it goes. Behind a house wall there is none.
  // One sees a beam only by what floats in it. uHum: the water in the air, the mist low over a warm wet road, the dust. The more there is the brighter the beam, up to a limit; it hangs in slow swathes; and drops and dust throw most of the light on forwards, so it is strongest towards the sun
  if(l==1&&dry>.01&&uSnow.x<.9){float mo=smoothstep(.55,.95,uNight),ray=0.;vec2 S=mix(uSunPx,uMoonPx,step(.5,uNight)),D=vec2(q)-S;float w=(1.-uNight+mo*.35)*dry*(1.-uSnow.x)*smoothstep(-.02,.06,uSunD.y)*(1.-smoothstep(.30,.55,uSunD.y));
-  if(w>.01){for(int i=-3;i<3;i++){float g=${f(ALLEY[0]+1+ALLEY[1]/2)}+float(i)*${f(ALLEY[2])},t=(g-S.x)/(abs(D.x)<.5?.5:D.x);if(t<=0.||t>=1.)continue;float y=S.y+D.y*t,far=abs(float(q.x)-g),e=.07+far*.0016,n=vn(vec2(D.y/max(abs(D.x),1.)*mix(24.,12.,smoothstep(.10,.28,uSunD.y))*(uNight>.5?.6:1.)+float(i)*7.+uT*.05,uT*.11));
-    ray+=smoothstep(122.,134.,y)*smoothstep(214.,196.,y)*smoothstep(.48-e,.48+e,n)*exp(-far/mix(150.,90.,min(uHum.x,1.)))*smoothstep(0.,5.,far);}
+  if(w>.01){for(int i=-3;i<3;i++){float g=${f(ALLEY[0]+1+ALLEY[1]/2)}+float(i)*${f(ALLEY[2])},t=(g-S.x)/(abs(D.x)<.5?.5:D.x);if(t<=0.||t>=1.)continue;float y=S.y+D.y*t,far=abs(float(q.x)-g),e=.12+far*.0020,k_=D.y/max(abs(D.x),1.)*mix(24.,12.,smoothstep(.10,.28,uSunD.y))*(uNight>.5?.6:1.)+float(i)*7.,
+     // broad beams of unlike strength between the crowns, and in them the thin shadows of single branches, which are gone after a short way
+     n=vn(vec2(k_*.55+uT*.02,uT*.05)),thin=mix(smoothstep(.30-e,.30+e,vn(vec2(k_*1.9+uT*.07,uT*.13+9.))),.8,smoothstep(20.,120.,far));
+    ray+=smoothstep(122.,134.,y)*smoothstep(214.,196.,y)*smoothstep(.34-e,.54+e,n)*(.45+.75*vn(vec2(k_*.23+40.,3.)))*(.35+.65*thin)*1.25*exp(-far/mix(150.,90.,min(uHum.x,1.)))*smoothstep(0.,5.,far);}
    if(ray>.01){float hv=float(q.y),x=float(q.x),swathe=.45+1.1*vn(vec2(x*.022-uT*.10,hv*.045+uT*.02)),low=exp(-max(234.-hv,0.)/15.)*(.3+1.4*vn(vec2(x*.05-uT*.16,hv*.12-uT*.05))),den=uHum.x*swathe+uHum.y*low;
     float c=1./sqrt(1.+dot(D,D)/211600.),hg=min(pow(1.56-1.5*c,-1.5)*.0225,1.);vec3 L_=mix(mix(vec3(1.10,.56,.26),vec3(.62,.56,.44),uNoon),vec3(.10,.17,.34),mo);
-    v+=w*ray*(1.-exp(-den*1.5))*L_*mix(1.10,.62,smoothstep(.10,.28,uSunD.y))*(.55+.75*hg);
+    v+=w*ray*(1.-exp(-den*1.5))*L_*mix(1.0,.58,smoothstep(.10,.28,uSunD.y))*(.55+.75*hg);
     // the dust: single specks that sink and drift, and shine only while they are in the light
-    ivec2 m=q-ivec2(floor(uT*1.1),floor(uT*.45)),k_=ivec2(floor(vec2(m)/11.));float h=hs(k_);if(h<uHum.z){ivec2 at=k_*11+ivec2(vec2(hs(k_+31),hs(k_+77))*11.);if(m==at)v+=w*min(ray*1.6,1.)*L_*.85*(.5+.5*sin(uT*(1.+h*9.)+h*60.));}}}}
+    ivec2 m=q-ivec2(floor(uT*1.1),floor(uT*.45)),k_=ivec2(floor(vec2(m)/11.));float h=hs(k_);if(h<uHum.z){ivec2 at=k_*11+ivec2(vec2(hs(k_+31),hs(k_+77))*11.);if(m==at)v+=w*min(ray*1.6,1.)*L_*.60*(.5+.5*sin(uT*(1.+h*9.)+h*60.));}}}}
 #endif
  if(f==4){float s=k.g;float nt=clamp(uNight*1.5-s*.5,0.,1.);float on=step(1.-.46*max(nt,uStorm*.5),fract(s*7.13+floor(uWT*.05+s*9.)*.37));bool hand=k.b>.25;if(hand)on=k.b<.75?1.:0.;if(uFx.y>=0.&&float(q.x)>640.-uFx.y*560.+s*70.)on=1.;vec3 wc=s<.62?vec3(1.,.55,.20):s<.86?vec3(1.,.78,.46):vec3(.42,.66,.95);v=mix(l==2?v*.7:v*.80,wc*(l==0?.40:l==1?.52:.72),on*(hand?max(uNight,.75):max(max(uNight,uStorm*.5),uFx.y>=0.?.5:0.)));if(uNight<.5&&uStorm<.2&&fract(s*31.7)>.90)v=mix(v,hz*1.5+vec3(.12,.05,.02),.6);}
  if(f==29){float t=floor(k.b*12.8+.5),h=hs(ivec2(q.x+int(t)*7,q.y/3)),dim=.45+.55*hs(ivec2(q.x/5,q.y/9));if(q.y%3!=0&&h<.36*dim+.03)v=mix(v,mix(vec3(1.,.62,.28),vec3(1.,.82,.52),hs(ivec2(q.y/3,q.x/2)))*(.16+.60*h),clamp(uNight*1.4-h*.8,0.,1.));
