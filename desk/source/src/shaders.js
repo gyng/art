@@ -247,18 +247,13 @@ uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18
 #define MEDR 0.
 #else
 #define MEDR uMed.x
-#ifdef LEAN
-#define FRONT 0.
-#else
 #define FRONT uStorm
 #endif
-#endif
-// SNOWS: flakes, the drift on the ledge and the ice on the panes. Snow is rare, so this one is built only when some is on its way
-// LEAN: SNOWS without falling rain, drips and the storm, none of which snow has. For browsers that stand still while they build: it takes about half the time
-#if (defined(SPLIT)||defined(PANE))&&!defined(SNOWS)
+// VIEW keeps the distance, so it can veil the far things in snow before the pane draws the flakes.
+// Keep the rain in the snow pane too: the glass can still be wet as the snow comes and goes.
+#if defined(DRY)||(defined(PANE)&&!defined(SNOWS))
 #define uSnow vec2(0.)
 #endif
-// VIEW and PANE: out in two programs, for any weather but snow. VIEW is all that stands outside, PANE what falls in front of it and what the glass shows. For browsers that stand still while they build: outW, the dearest one, is not needed there
 // WHERE says for each point which point of the bake it shows, whether the curtain, the room or the view outside is there, and what the search found, in whole numbers. The other programs of this family read it. So the long search is built once, and made only when something moved
 // SKYP and SEAP draw the sky and the water by themselves, and SPLIT reads both: three programs that are built side by side are ready long before one that has it all. The numbers go over as they are, bit by bit
 #ifdef WHERE
@@ -500,14 +495,12 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   wo=floatBitsToUint(vec4(c,gInk?gLeaf?gWood?-3.:-2.:-1.:0.));return;}
 #else
   float gx=float(q.x),gy=float(q.y);vec3 rl=mix(vec3(.36,.42,.50),vec3(.115,.120,.185),uNight)+uAirS*2.+uNight*(vec3(.50,.25,.09)*smoothstep(190.,245.,gy)*.75+GLOW(vec3(.34,.16,.48))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.)*.75)+vec3(.9,.95,1.3)*uBolt;
-#ifndef LEAN
   if(MEDR>.005&&uFall>.5){float sh=sheet(vec2(q)),wv=.35+1.3*vn(vec2(gx*.011-uT*.9,uT*.45)),r=0.;
    // the middle: thin and faint, many. near: few, long and fast. Both stay in their column of whole points, so nothing blinks between two columns
    for(int k=0;k<2;k++){if(float(k)>=uDeps)break;float len=k==0?9.:30.,sl=uSlant*(k==0?1.:1.25)+.03,v=k==0?170.:430.,xx=gx+gy*sl+float(k)*37.;int cx=int(floor(xx));float h=hs(ivec2(cx,k*31+5)),cel=len*(k==0?5.:9.),y=gy-uT*v*(.88+.24*h)+h*900.,n=floor(y/cel),f=(y-n*cel)/(len*(.6+.4*h));if(f>1.)continue;
      float d=(k==0?.26:.045)*MEDR*(.25+MEDR)*(k==0?(.4+.9*sh):1.)*wv;if(hs(ivec2(cx+int(n)*17,k+40))<d)r+=(k==0?.11:.15)*(1.+1.2*uNight)*(.35+.65*f);}
    // water that runs off the top of the frame, and off the leaves for a while after the rain
    c=mix(c,max(c,rl*.9+c*.3),min(r,.55));}
-#endif
   // the light on snow near the window: the sky, the street below, and what the desk lamp sends out through the glass
   if(uSnow.x+uSnow.y>.004){vec3 S0=mix(snowLie(1.),snowLie(1.)*.80,uNight)+uNight*(vec3(.42,.20,.075)*smoothstep(150.,250.,gy)+GLOW(vec3(.20,.08,.26))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.))+vec3(.9,.95,1.3)*uBolt;
    vec3 O=EYE+vec3((gx+.5-CX)/F,(CY-gy-.5)/F,-1.)*3.20,ld=O-uLampP;vec3 S1=S0+uLampC*(lampPro(O)*.9+.055/max(dot(ld,ld),.05));
@@ -521,11 +514,9 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
    if(uSnow.y>.03){float side=1.-min(smoothstep(0.,46.,gx-138.),min(smoothstep(0.,46.,476.-gx),smoothstep(0.,26.,abs(gx-262.)))),hh=uSnow.y*(q.y>200?3.2+2.6*vn(vec2(gx*.045,3.))+5.*side*side:1.6);
     for(int i=1;i<11;i++){if(float(i)>hh+.5)break;if(idAt(qp+ivec2(0,i))==10){float o_=clamp((float(i)+1.2)/(hh+.5),0.,1.);c=mix(S1*.52,S1,smoothstep(.45,1.,o_));gInk=false;break;}}
     float lo=smoothstep(150.,252.,gy),e=side*lo*uSnow.y,fe=abs(fract((gx*.7+gy*.45)*.11+vn(vec2(gx,gy)*.10)*1.6)-.5)*2.;if(e>.05&&vn(vec2(gx,gy)*.33)*.55+fe*.55<e*1.05){c=mix(c,S1*.85,.18+.34*e);gInk=false;}}}
-#ifndef LEAN
   if(uWet>.05&&uFall>.5){for(int k=0;k<2;k++){int w=k==0?19:27,cx=q.x/w;if(k==1&&q.x>255)break;float T=mix(.9,2.6,hs(ivec2(cx,71+k))),ph=uT/T+hs(ivec2(cx,72+k));float am=k==0?uWet*(.25+.75*min(uRain*2.,1.)):uWet*.55;if(hs(ivec2(cx,int(ph)+73))>am||q.x-cx*w!=3+int(hs(ivec2(cx,int(ph)*3))*float(w-6)))continue;float t=fract(ph)*T,y=(k==0?57.:110.+90.*hs(ivec2(cx,int(ph)+9)))+190.*t*t,l=1.+18.*t;if(gy<y&&gy>y-l)c=mix(c,max(c,rl),.55);}
    // splashes on the ledge outside and on the rail
    int by=q.y<200?0:idAt(qp+ivec2(0,1))==10?1:idAt(qp+ivec2(0,2))==10?2:0;float ry=gy-(CY+67.);if(ry>3.6&&ry<=5.5)by=ry>4.6?1:2;if(by>0&&uRain>.03){float t=floor(uT*11.)+floor(gx/3.)*.37;if(hs(ivec2(q.x/2+int(t)*7,int(t)*13+by))<uRain*(by==1?.20:.07))c=mix(c,rl*1.25,.75);}}
-#endif
   // the lit room in the pane. Both faces of the glass mirror it, so it is doubled; it only shows where the view is darker, and water breaks it up
   if(uGh>.01&&!dr){ivec2 g=q-ivec2(240,160)-uGhP;if(uWet>.05)g.x+=int(round((vn(vec2(q.x/3,q.y)*vec2(.5,.23))-.5)*7.*uWet));vec3 r=vec3(0);if(g.x>1&&g.y>0&&g.x<260&&g.y<112)r=texelFetch(uGho,g,0).rgb+texelFetch(uGho,g-ivec2(3,1),0).rgb*.5;
    vec2 m=max(abs(vec2(q-uGhP)-vec2(292.,229.))-vec2(40.,24.),0.);r+=(uScrC[0]+uScrC[1]+uScrC[2])*.15*exp(-length(m)/15.)*smoothstep(0.,5.,length(m));
