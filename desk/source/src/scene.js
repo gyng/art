@@ -105,7 +105,7 @@ export function mountDesk(canvas,opt={}){
   finally{for(const x of all)gl.deleteTexture(x);for(const k in F)gl.deleteFramebuffer(F[k])}}
  // the context and the first programs: the driver works on them while the pictures load
  const ATTR={alpha:true,antialias:false,depth:false,powerPreference:'low-power',preserveDrawingBuffer:!!opt.keep,failIfMajorPerformanceCaveat:opt.lite!==false};
- async function prepare(id,first){gl=canvas.getContext('webgl2',ATTR);if(!gl||!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))return false;gl.getExtension('OES_texture_float_linear');d3d=/Direct3D|D3D1/.test(renderer())||/Windows/.test(navigator.userAgent);par=gl.getExtension('KHR_parallel_shader_compile');
+ async function prepare(id,first){gl=canvas.getContext('webgl2',ATTR);if(!gl||!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))return false;units();gl.getExtension('OES_texture_float_linear');d3d=/Direct3D|D3D1/.test(renderer())||/Windows/.test(navigator.userAgent);par=gl.getExtension('KHR_parallel_shader_compile');
   // Keep the single dry draw for a fair start. The worker and Firefox build the wet programs anyway.
   if(!first.includes('outW')&&!first.includes('outS'))first.push(par&&!gentle?'out':'outW');
   if(!first.includes('out')&&!first.includes('view'))first.push('view');
@@ -163,6 +163,14 @@ export function mountDesk(canvas,opt={}){
   try{do{only={};const a=performance.now();render(clock,true);forget();if(!only.wait&&lean)for(const n of INSIDE)if(!progs[n])link(n);if(only.n)await fence(id);else if(only.late)await linked(id,only.late);/* nothing else to draw: wait for this one, with its limit */if(gentle)await nextFrame(id);else if(!only.n||performance.now()-a>40)await rest(id,8)}while((only.n||only.wait)&&!gl.isContextLost())}
   finally{only=null;skip=false;for(const k of DRAWS)delete gl[k]}
   for(const n in progs)if(on_[n]&&!progs[n].u)await linked(id,n)}
+ // Most programs read the same textures, and each would hang all of its own up again. What hangs on a unit is noted here, where every call goes through, those of the uploads too: what hangs there already is not sent, and a unit is chosen only when something is done with it. A new context starts with nothing noted
+ function units(){const G=Object.getPrototypeOf(gl),flat=[],deep=[],smp=[];let at=G.getParameter.call(gl,gl.ACTIVE_TEXTURE),is=at;const choose=()=>{if(is!==at)G.activeTexture.call(gl,is=at)};
+  gl.activeTexture=u=>{at=u};
+  for(const k in G)if(/^(tex|copyTex|compressedTex|generateMipmap|getTexParameter|getParameter)/.test(k))gl[k]=(...a)=>{choose();return G[k].apply(gl,a)};
+  gl.bindTexture=(k,t)=>{const l=k==gl.TEXTURE_3D?deep:flat,u=at&31;if(l[u]!==t){choose();l[u]=t;G.bindTexture.call(gl,k,t)}};
+  gl.bindSampler=(u,s)=>{if(smp[u]!==s){smp[u]=s;G.bindSampler.call(gl,u,s)}};
+  gl.deleteTexture=t=>{for(const l of [flat,deep])for(const u in l)if(l[u]===t)delete l[u];G.deleteTexture.call(gl,t)};
+  gl.deleteSampler=s=>{for(const u in smp)if(smp[u]===s)delete smp[u];G.deleteSampler.call(gl,s)}}
  // a value that the program has already is not sent again
  const fresh=(u,v)=>{const c=u.c;if(c&&c.length==v.length){let i=0;while(i<v.length&&c[i]===v[i])i++;if(i==v.length)return false;for(;i<v.length;i++)c[i]=v[i];return true}u.c=Array.from(v);return true};
  function set(o){for(const k in o){const u=cur.u[k];if(!u)continue;const v=o[k];switch(u.t){case gl.FLOAT:if(u.a){if(fresh(u,v))gl.uniform1fv(u.l,v)}else if(u.c!==v)gl.uniform1f(u.l,u.c=v);break;case gl.FLOAT_VEC2:if(fresh(u,v))gl.uniform2fv(u.l,v);break;case gl.FLOAT_VEC3:if(fresh(u,v))gl.uniform3fv(u.l,v);break;case gl.FLOAT_VEC4:if(fresh(u,v))gl.uniform4fv(u.l,v);break;case gl.INT:if(u.c!==v)gl.uniform1i(u.l,u.c=v);break;case gl.INT_VEC2:if(fresh(u,v))gl.uniform2iv(u.l,v);break;case gl.FLOAT_MAT4:if(fresh(u,v))gl.uniformMatrix4fv(u.l,false,v);break;default:{if(!v)break;gl.activeTexture(gl.TEXTURE0+v[0]);gl.bindTexture(v[1].d3?gl.TEXTURE_3D:gl.TEXTURE_2D,v[1].t);gl.bindSampler(v[0],v[2]||null);if(u.c!==v[0])gl.uniform1i(u.l,u.c=v[0])}}}}
