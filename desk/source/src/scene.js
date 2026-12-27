@@ -273,8 +273,8 @@ export function mountDesk(canvas,opt={}){
   const br=still()?.5:.5+.5*Math.sin(a_*1.5),ear=still()?0:cl(S.ear.x*1.7+(fr(a_*.083)<.035?Math.sin(fr(a_*.083)*180):st.earP),-1.2,1.2);
   const base={...T,uView:VIEWS.indexOf(outer),uSnow:[L.snow,L.dep],uCur:dr.edge.subarray(0,4),uCurV:dr.edge.subarray(4,6),uCrop:crop,uSize:[w,h],uCS:[a_+st.dr,.34*(1-L.night)*(1-L.storm)*(1-L.rain)*(1-L.haze)*ss(.02,.16,L.S.el)],uPar:sh[10],uCSh:sh[6],uPan:st.pan,uT:a_,uExp:L.ex,uNoon:L.noon,uNight:L.night,uUp:L.up,uSunD:L.sun.d,uSunC:mul(L.sc,gi),uSunPx:L.S.px,uMoonPx:L.M.px,uSunM:sm.h,uSunE:sm.e,uLampM:R.lh,uLampP:pose.h,uLampD:pose.d,uLampC:mul(lampC,gi),uLights:2,uEar:8,uTaps:12,uSky:L.sky.map(c=>mul(c,gi)).flat()};
   const tr=fr(a_/17),train=outer!='bay'?-1e3:st.call<7.2?-190+st.call/7.14*860:tr<.42&&st.call>17?-190+tr/.42*860:-1e3;
-  // clouds: six pictures a second, and a cross-blend between the last two
-  const CR=1/6;if(!shut){const k=Math.floor(a_/CR),
+  // clouds: four pictures a second, and a cross-blend between the last two
+  const CR=1/4;if(!shut){const k=Math.floor(a_/CR),
    // the next picture grows in strips over the frames before it is needed, so that no frame carries all of it. Its light is fixed when it begins, or the strips would show
    setup=n=>{const ct=n*CR,j=jump,z=j&&Math.min(1,(j.t+ct-a_)/j.T),l=light(j?j.x+z*(j.c[1]+z*(j.c[2]+z*(j.c[3]+z*(j.c[4]+z*j.c[5])))):ct+st.skip,ct);return{n,y:0,u:{uN:[5,R.n3],uL:l.sun.d,uCT:ct,uDr:ct+st.dr+(ct-a_)*st.drv,uCov:l.ty.cov+.03*Math.sin(ct*.11),uTy:[l.ty.H,l.ty.an,l.ty.w,l.ty.b],uOut:[R.ctmp.w,R.ctmp.h]}}},
    rows=(c,y)=>{y=Math.min(R.ctmp.h,Math.ceil(y));if(y<=c.y)return;use('cloud',c.u);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,c.y,R.ctmp.w,y-c.y);pass(R.ctmp);gl.disable(gl.SCISSOR_TEST);c.y=y},
