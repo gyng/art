@@ -36,33 +36,105 @@ function shapes(){const v=[],tri=(a,b,c)=>v.push(...a,...b,...c),quad=(a,b,c,d)=
   lathe(f([0,0,0]),[[0,.42],[.197,.42],[.197,.44],[.15,.465],[0,.468]]);tube(hoop(.182,.905),.012,5);tube(hoop(.1,.8),.0065,5)}
  return new Float32Array(v)}
 
-// ---- the lamp moves, so its shape is made again when the aim changes. a: -1..1
+// ---- the lamp follows the aim. a: -1..1
 // An anglepoise. Kinds: 0 the bars of the arms (their "normal" is their direction: a highlight runs along a thin bar), .2 joints, foot and post, .3 springs, .4 cable, 1 shade, 1.4 its neck, 2 bulb
 function lampPose(a,b=0){const h=[.68+.08*a,1.28+.03*b,.58],t=[.38+.5*a,.74,.72+.16*b];return{h,d:nrm(sub(t,h))}}
-function lampMesh(p){const v=[],F=[1.0,.7385,.29],B=[1.0,.862,.29],d=p.d,side=nrm(sub([1,.25,-.15],mul(d,dot([1,.25,-.15],d)))),neck=add(p.h,d,-.118),hub=add(neck,side,.050),l1=.40,l2=.42;const push=(q,n,k)=>v.push(q[0],q[1],q[2],n[0],n[1],n[2],k);
- const ax=sub(hub,B),D=Math.min(Math.hypot(...ax),l1+l2-.002),x=nrm(ax),up=nrm(sub([1,.1,-.1],mul(x,dot([1,.1,-.1],x)))),c=(l1*l1+D*D-l2*l2)/(2*D),s=Math.sqrt(Math.max(0,l1*l1-c*c)),E=add(add(B,x,c),up,s);
- const tube=(a,b,ra,rb,k,n=6)=>{const d=nrm(sub(b,a)),u=nrm(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0])),w=cross(d,u),N=i=>add(mul(u,Math.cos(i/n*2*PI)),w,Math.sin(i/n*2*PI));for(let i=0;i<n;i++){const m=N(i),o=N(i+1),A=add(a,m,ra),C=add(a,o,ra),P=add(b,m,rb),Q=add(b,o,rb),e=k>.1?m:d,f=k>.1?o:d;push(A,e,k);push(C,f,k);push(Q,f,k);push(A,e,k);push(Q,f,k);push(P,e,k)}};
- const ball=(c,r,k)=>{const P=(i,j)=>{const a=i/8*2*PI,b=j/5*PI;return[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)]};for(let i=0;i<8;i++)for(let j=0;j<5;j++)for(const [q,w] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const n=P(i+q,j+w);push(add(c,n,r),n,k)}};
- const lathe=(o,d,pr,kf,n)=>{const u=nrm(cross(d,[0,0,1])),w=cross(d,u),e=i=>add(mul(u,Math.cos(i/n*2*PI)),w,Math.sin(i/n*2*PI)),P=(i,k)=>add(add(o,d,pr[k][0]),e(i),pr[k][1]),T=k=>{const a=pr[Math.max(0,k-1)],b=pr[Math.min(pr.length-1,k+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]},N=(i,k)=>{const t=T(k);return add(mul(e(i),t[0]),d,-t[1])};
-  for(let i=0;i<n;i++)for(let k=0;k+1<pr.length;k++)for(const [q,z] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])push(P(i+q,k+z),N(i+q,k+z),kf(k))};
- // foot: wide and flat, a slight dome; the post
- lathe(F,[0,1,0],[[0,.0925],[.007,.0935],[.0125,.088],[.021,.055],[.026,.017],[.032,.0085],[.10,.0085]],()=>.2,22);
- // two arms of two bars each, side by side in the plane of the arms; the plates and bolts of the joints
- const pair=(a,b,g)=>{const t=nrm(sub(b,a)),q=nrm(sub(up,mul(t,dot(up,t))));for(const o of [-g,g])tube(add(a,q,o),add(b,q,o),.0046,.0046,o>0?.08:0)};
- pair(B,E,.0125);pair(E,hub,.0095);ball(E,.0175,.2);ball(B,.0165,.2);ball(hub,.0115,.25);tube(hub,neck,.0075,.0075,.25);ball(add(E,[0,0,1],.013),.0068,.25);ball(add(B,[0,0,1],.013),.0064,.25);
- // springs from the post to the lower arm, and the cable
- {const t=nrm(sub(E,B)),q=nrm(sub(up,mul(t,dot(up,t))));for(const o of [-1,1])tube(add(add(F,[0,1,0],.052),[1,0,0],o*.020),add(add(B,t,.085),q,o*.024),.0062,.0062,.3,6)}
- {const a=add(E,up,.012),b=[1.115,.742,.17];let l=a;for(let i=1;i<=9;i++){const u=i/9,q=[a[0]+(b[0]-a[0])*u+.035*Math.sin(PI*u),a[1]+(b[1]-a[1])*(1-(1-u)**1.5),a[2]+(b[2]-a[2])*u];tube(l,q,.0024,.0024,.4,4);l=q}}
- // the shade: a narrow neck and a bell
- lathe(p.h,d,[[-.166,.004],[-.166,.029],[-.160,.0345],[-.090,.0375],[-.072,.043],[-.050,.056],[-.024,.071],[.006,.081],[.034,.0855],[.038,.0850]],k=>k<3?1.4:1,24);ball(add(p.h,d,-.004),.024,2);
- return{data:new Float32Array(v)}}
 
-// ---- the free end of the cat's tail. bend(u) and lift(u) for u = 0..1 along it. Kinds 3..4 are fur with stripes, 5 is the white tip
-function tailMesh(bend,lift){const C=[.50,.74,.50],k=1.16,pt=[[.222,.022,.07],[.190,.019,.125],[.125,.018,.158],[.050,.018,.170],[-.015,.018,.172],[-.05,.018,.172]],N=22,M=10,P=[],q0=[],v=[];
+// Keep the working vectors too. The joints and the line used for picking stay in doubles.
+const vec=()=>[0,0,0],put=(v,x,y,z)=>{v[0]=x;v[1]=y;v[2]=z;return v},
+ along=(v,a,b,k)=>put(v,a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k),
+ unit=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return put(v,v[0]/l,v[1]/l,v[2]/l)},
+ perp=(v,a,b)=>unit(along(v,a,b,-dot(a,b))),
+ outer=(v,a,b)=>put(v,a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]);
+const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],quad=[0,1,3,0,3,2];
+function movingMeshes(){
+ // Local z runs along a tube. Only the points stretch with it, even on a bar whose normal follows the axis.
+ let size=0;
+ const part=(n,m,point)=>{
+  const a=new Float32Array(n*m*6*7),start=size;size+=a.length;let j=0;
+  for(let i=0;i<n;i++)for(let k=0;k<m;k++)for(const q of quad){a.set(point(i+(q&1),k+(q>>1),k),j);j+=7}
+  return (o,u,w,d,end=d)=>{
+   for(let i=0,j=start;i<a.length;i+=7,j+=7){
+    const x=a[i],y=a[i+1],z=a[i+2],l=a[i+3],m=a[i+4],n=a[i+5];
+    for(let h=0;h<3;h++){data[j+h]=o[h]+u[h]*x+w[h]*y+end[h]*z;data[j+3+h]=u[h]*l+w[h]*m+d[h]*n}
+    data[j+6]=a[i+6]
+   }
+  }
+ };
+ const u=vec(),w=vec(),d=vec(),span=vec();
+ const tube=(r,k,n=6)=>{
+  const draw=part(n,1,(i,j)=>{const a=i/n*2*PI,c=Math.cos(a),s=Math.sin(a);return[r*c,r*s,j,k>.1?c:0,k>.1?s:0,k>.1?0:1,k]});
+  return (a,b)=>{along(span,b,a,-1);unit(put(d,span[0],span[1],span[2]));unit(outer(u,d,Math.abs(d[1])<.9?Y:X));draw(a,u,outer(w,d,u),d,span)}
+ };
+ const ball=(r,k)=>{
+  const draw=part(8,5,(i,j)=>{const a=i/8*2*PI,b=j/5*PI,x=Math.sin(b)*Math.cos(a),y=Math.cos(b),z=Math.sin(b)*Math.sin(a);return[r*x,r*y,r*z,x,y,z,k]});
+  return o=>draw(o,X,Y,Z)
+ };
+ const lathe=(pr,kf,n)=>{
+  const draw=part(n,pr.length-1,(i,j,k)=>{
+   const a=pr[Math.max(0,j-1)],b=pr[Math.min(pr.length-1,j+1)],x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y),c=Math.cos(i/n*2*PI),s=Math.sin(i/n*2*PI),[z,r]=pr[j];
+   return[r*c,r*s,z,c*x/l,s*x/l,-y/l,kf(k)]
+  });
+  return (o,t)=>{unit(outer(u,t,Z));draw(o,u,outer(w,t,u),t)}
+ };
+ const F=[1,.7385,.29],B=[1,.862,.29],foot=lathe([[0,.0925],[.007,.0935],[.0125,.088],[.021,.055],[.026,.017],[.032,.0085],[.10,.0085]],()=>.2,22),fixed=size;
+ const up=vec(),t=vec(),q=vec(),a=vec(),b=vec();
+ const pair=g=>{
+  const left=tube(.0046,0),right=tube(.0046,.08);
+  return (p,r)=>{unit(along(t,r,p,-1));perp(q,up,t);left(along(a,p,q,-g),along(b,r,q,-g));right(along(a,p,q,g),along(b,r,q,g))}
+ };
+ const lower=pair(.0125),upper=pair(.0095),elbow=ball(.0175,.2),base=ball(.0165,.2),joint=ball(.0115,.25),post=tube(.0075,.25),bolt=ball(.0068,.25),pin=ball(.0064,.25);
+ const springs=[tube(.0062,.3),tube(.0062,.3)],wire=Array.from({length:9},()=>tube(.0024,.4,4));
+ const shade=lathe([[-.166,.004],[-.166,.029],[-.160,.0345],[-.090,.0375],[-.072,.043],[-.050,.056],[-.024,.071],[.006,.081],[.034,.0855],[.038,.0850]],k=>k<3?1.4:1,24),bulb=ball(.024,2);
+ const side=vec(),neck=vec(),hub=vec(),x=vec(),E=vec(),axis=[1,.25,-.15],lean=[1,.1,-.1],l1=.40,l2=.42;
+ function lampMesh(p){
+  perp(side,axis,p.d);along(neck,p.h,p.d,-.118);along(hub,neck,side,.050);along(x,hub,B,-1);
+  const D=Math.min(Math.hypot(x[0],x[1],x[2]),l1+l2-.002),c=(l1*l1+D*D-l2*l2)/(2*D),s=Math.sqrt(Math.max(0,l1*l1-c*c));
+  unit(x);perp(up,lean,x);along(E,along(E,B,x,c),up,s);
+  upper(E,hub);lower(B,E);elbow(E);joint(hub);post(hub,neck);bolt(along(a,E,Z,.013));
+  // t and q still belong to the lower arm.
+  for(let i=0;i<2;i++){const o=2*i-1;springs[i](along(a,along(a,F,Y,.052),X,o*.020),along(b,along(b,B,t,.085),q,o*.024))}
+  along(a,E,up,.012);let last=a;
+  for(let i=1;i<=9;i++){const f=i/9,next=i&1?b:q;put(next,a[0]+(1.115-a[0])*f+.035*Math.sin(PI*f),a[1]+(.742-a[1])*(1-(1-f)**1.5),a[2]+(.17-a[2])*f);wire[i-1](last,next);last=next}
+  shade(p.h,p.d);bulb(along(a,p.h,p.d,-.004))
+ }
+
+ // Bend the steps of the resting spline. Each ring has its own frame once the tail lifts.
+ const split=size,N=22,M=10,k=1.16,P=Array.from({length:N+1},vec),samples=[0,3,6,9,12,15,18,22].map(i=>P[i]);
+ const data=new Float32Array(split+(N*6+3)*M*7),steps=[],rings=new Float32Array((N+1)*(M+1)*4),world=new Float32Array((N+1)*(M+1)*6+6),index=new Uint16Array((data.length-split)/7);
+ foot(F,Y);base(B);pin(add(B,Z,.013));
+ const pt=[[.222,.022,.07],[.190,.019,.125],[.125,.018,.158],[.050,.018,.170],[-.015,.018,.172],[-.05,.018,.172]],q0=[];
  for(let i=0;i<=N;i++){const x=Math.min(i/N*3,2.9999),j=x|0,f=x-j,[a,b,c,d]=pt.slice(j,j+4),h=[0,1,2].map(n=>.5*(2*b[n]+(c[n]-a[n])*f+(2*a[n]-5*b[n]+4*c[n]-d[n])*f*f+(3*b[n]-a[n]-3*c[n]+d[n])*f*f*f));q0.push(h)}
- let ang=0,p=add(C,q0[0],k);P.push(p);for(let i=1;i<=N;i++){const u=i/N;ang+=bend(u)*ss(.05,.8,u)*2/N;const d=roty(mul(sub(q0[i],q0[i-1]),k),ang);p=add(p,d);P.push(p)}for(let i=1;i<=N;i++)P[i]=[P[i][0],P[i][1]+lift(i/N),P[i][2]];
- const ring=i=>{const d=nrm(sub(P[Math.min(N,i+1)],P[Math.max(0,i-1)])),u=nrm(cross(d,[0,1,0])),w=cross(u,d),r=(.0173-.0042*i/N)*k*(i==N?.72:1);return Array.from({length:M+1},(_,j)=>{const a=j/M*2*PI,n=add(mul(u,Math.cos(a)),w,Math.sin(a));return[add(P[i],n,r),n]})};
- const push=([q,n],c)=>v.push(q[0],q[1],q[2],n[0],n[1],n[2],c);let A=ring(0);for(let i=0;i<N;i++){const B=ring(i+1),x=q0[i][0],c=x<.012?5:3+ss(0,.5,Math.sin(x*120+q0[i][2]*80));for(let j=0;j<M;j++)for(const e of [A[j],A[j+1],B[j+1],A[j],B[j+1],B[j]])push(e,c);A=B}
- const e=nrm(sub(P[N],P[N-1])),t=[add(P[N],e,.009*k),e];for(let j=0;j<M;j++){push(A[j],5);push(A[j+1],5);push(t,5)}
- return{v,P:[0,3,6,9,12,15,18,22].map(i=>P[i])}}
-export {shapes,lampPose,lampMesh,tailMesh};
+ along(P[0],[.50,.74,.50],q0[0],k);
+ let count=0;
+ const corner=(i,c)=>{data[split+count*7+6]=c;index[count++]=i*6};
+ for(let i=0;i<=N;i++){
+  if(i)steps[i]=mul(sub(q0[i],q0[i-1]),k);
+  const r=(.0173-.0042*i/N)*k*(i==N?.72:1),x=q0[i][0],c=x<.012?5:3+ss(0,.5,Math.sin(x*120+q0[i][2]*80));
+  for(let j=0;j<=M;j++){
+   const l=i*(M+1)+j,a=j/M*2*PI,h=Math.cos(a),v=Math.sin(a);
+   rings.set([r*h,r*v,h,v],l*4);
+   if(j==M)continue;
+   if(i<N)for(const q of quad)corner(l+(q&1)+(q>>1)*(M+1),c);
+   else{corner(l,5);corner(l+1,5);corner(world.length/6-1,5)}
+  }
+ }
+ function tailMesh(bend,lift){
+  let ang=0,y=P[0][1];
+  for(let i=1;i<=N;i++){
+   const f=i/N,l=steps[i],p=P[i-1];ang+=bend(f)*ss(.05,.8,f)*2/N;
+   const c=Math.cos(ang),s=Math.sin(ang);y+=l[1];put(P[i],p[0]+(c*l[0]+s*l[2]),y+lift(f),p[2]+(-s*l[0]+c*l[2]))
+  }
+  for(let i=0,j=0,z=0;i<=N;i++){
+   unit(along(d,P[Math.min(N,i+1)],P[Math.max(0,i-1)],-1));unit(outer(u,d,Y));outer(w,u,d);
+   for(let l=0;l<=M;l++,j+=6,z+=4)for(let h=0;h<3;h++){
+    world[j+h]=P[i][h]+u[h]*rings[z]+w[h]*rings[z+1];world[j+h+3]=u[h]*rings[z+2]+w[h]*rings[z+3]
+   }
+  }
+  // Close the tip along the last tangent. Adjacent stripes share points but differ in kind.
+  world.set(along(a,P[N],d,.009*k),world.length-6);world.set(d,world.length-3);
+  for(let i=0,j=split;i<index.length;i++,j+=7)for(let h=0;h<6;h++)data[j+h]=world[index[i]+h]
+ }
+ return{data,fixed,split,lampMesh,tailMesh,samples}
+}
+export {shapes,lampPose,movingMeshes};
