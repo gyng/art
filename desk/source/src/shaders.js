@@ -103,11 +103,11 @@ float shade(vec3 p,vec3 L){float t=2.;for(int i=0;i<30;i++){vec3 a=p+L*t;if(a.y>
 #endif
 vec3 hue(float g){int i=int(g*8.);return i==0?vec3(.80,.30,.24):i==1?vec3(.86,.62,.26):i==2?vec3(.30,.52,.62):i==3?vec3(.78,.74,.72):i==4?vec3(.62,.32,.52):vec3(.36,.56,.38);}
 // the paints of the street, from code 64 (ST in street.js)
-const vec3 STREET[30]=vec3[30](vec3(.80,.40,.26),vec3(.62,.27,.20),vec3(.98,.96,.92),vec3(.40,.39,.45),vec3(.74,.70,.66),vec3(.17,.12,.17),vec3(.13,.13,.17),vec3(.34,.56,.24),vec3(.97,.87,.70),vec3(.95,.50,.72),vec3(.70,.90,.66),vec3(.56,.62,.72),vec3(.97,.62,.44),vec3(.40,.70,.94),vec3(.78,.70,.94),vec3(1.,.82,.40),
- vec3(.86,.60,.16),vec3(.62,.88,.98),vec3(.18,.40,.82),vec3(.18,.48,.36),vec3(.58,.18,.16),vec3(.93,.96,.98),vec3(.20,.22,.32),vec3(.98,.80,.24),vec3(.13,.38,.22),vec3(.86,.18,.13),vec3(.74,.50,.38),vec3(.16,.34,.76),vec3(.22,.18,.24),vec3(1.,.86,.58));
+const vec3 STREET[31]=vec3[31](vec3(.80,.40,.26),vec3(.62,.27,.20),vec3(.98,.96,.92),vec3(.40,.39,.45),vec3(.74,.70,.66),vec3(.17,.12,.17),vec3(.13,.13,.17),vec3(.34,.56,.24),vec3(.97,.87,.70),vec3(.95,.50,.72),vec3(.70,.90,.66),vec3(.56,.62,.72),vec3(.97,.62,.44),vec3(.40,.70,.94),vec3(.78,.70,.94),vec3(1.,.82,.40),
+ vec3(.86,.60,.16),vec3(.62,.88,.98),vec3(.18,.40,.82),vec3(.18,.48,.36),vec3(.58,.18,.16),vec3(.93,.96,.98),vec3(.20,.22,.32),vec3(.98,.80,.24),vec3(.13,.38,.22),vec3(.86,.18,.13),vec3(.74,.50,.38),vec3(.16,.34,.76),vec3(.22,.18,.24),vec3(1.,.86,.58),vec3(.42,.78,.16));
 // the paints of the two blocks, from code 20: park, white, cream, blue, mint, brick, tile, awning, panel
 // the paints of the port, from code 32 (PT in port.js)
-const vec3 PORT[16]=vec3[16](vec3(.66,.63,.61),vec3(.27,.25,.32),vec3(.13,.29,.70),vec3(.24,.52,.20),vec3(.96,.76,.24),vec3(.98,.97,.95),vec3(.62,.16,.38),vec3(.48,.20,.17),vec3(.72,.27,.19),vec3(.22,.40,.72),vec3(.18,.55,.45),vec3(.92,.53,.18),vec3(.82,.82,.80),vec3(.16,.21,.45),vec3(.78,.28,.52),vec3(1.));
+const vec3 PORT[16]=vec3[16](vec3(.66,.63,.61),vec3(.27,.25,.32),vec3(.13,.29,.70),vec3(.24,.52,.20),vec3(.96,.76,.24),vec3(.98,.97,.95),vec3(.62,.16,.38),vec3(.48,.20,.17),vec3(.72,.27,.19),vec3(.22,.40,.72),vec3(.18,.55,.45),vec3(.92,.53,.18),vec3(.82,.82,.80),vec3(.16,.21,.45),vec3(.78,.28,.52),vec3(.42,.78,.16));
 const vec3 PAINT[9]=vec3[9](vec3(.34,.50,.30),vec3(1.),vec3(1.,.87,.62),vec3(.36,.52,.98),vec3(.44,.95,.74),vec3(.90,.24,.18),vec3(.74,.38,.28),vec3(.92,.24,.22),vec3(.40,.36,.46));
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.y-l*176+118);vec4 k=texelFetch(uCity,p,0);int f=int(k.r*255.+.5);if(f==0){o=vec4(0);return;}float hy=float(q.y)-CY;if(l==0&&q.y>232)hy-=60.;HZ
  if(f==13){o=vec4(itm(toLin(mix(vec3(.30,.36,.50),vec3(.52,.54,.68),uNight))),13.);return;}
@@ -143,6 +143,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
 #endif
  if(f==15){b=toLin(k.g<.45?vec3(.28,.50,.24):k.g<.72?vec3(.50,.62,.28):vec3(.66,.30,.62))*(.9+.5*uNoon);}
  if(f==16)b=k.g>.7?toLin(vec3(.44,.17,.17)):b*(.8+.5*k.g);if(f==17)b=toLin(hue(k.g)*.80)*(.7+.6*uNoon);if(f==18)b=toLin(mix(vec3(.62,.48,.52),vec3(.90,.90,.90),uNoon))*(k.g>.8?.25:1.-.5*k.g);if(f>=14&&f<=18&&f!=15)nk=.10;
+ if(f==24&&l==0)b=toLin(vec3(.36,.72,.14))*(.10+.50*k.g)*(.75+.5*uNoon); // the buses on the highway
  // the hotel. 29: the glass face, with the sky in it and a line for each floor; 30: the ends of the slabs, one of them turned to the sun; 31: the deck, light above and dark in its belly
  float lowS=smoothstep(-.03,.05,uSunD.y)*(1.-smoothstep(.22,.55,uSunD.y))*dry*(1.-uNight);
  if(f==29){vec3 gl=mix(toLin(vec3(.20,.18,.33)),hz*vec3(.62,.72,.92),.50);b=gl*mix(.66,.46,lowS)*(q.y%3==0?.62:1.)*(k.g<.3?1.12:k.g<.7?1.:.84)*mix(1.,side>0.?1.10:.86,lowS);nk=.30;}
@@ -183,7 +184,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);int l=p.y/176;ivec2 q=ivec2(p.x-32,p.
  if(f==48){float a=.72+.28*sin(uT*17.+k.g*4.);v=mix(v,mix(vec3(1.,.80,.42),vec3(1.,.42,.12),k.g),.75+.25*uNight)*a;}
  if(f==31&&k.g<.1)v=mix(v,vec3(1.,.72,.42)*.85,uNight);
  if(f==21&&B==9&&uNight<1.)v*=mix(1.,.45+.75*k.g,1.-uNight);if(f==21&&B==9)v=mix(v,vec3(1.,.90,.72)*(.08+.50*k.g),max(uNight,uStorm*.5));
- if(f==5)v=mix(v,vec3(1.,.10,.08),uNight*step(.0,sin(uT*2.2+k.g*20.)));if(f==11)v=mix(v,vec3(1.,.74,.40),max(uNight,.25));if(f==12)v+=vec3(.55,.36,.62)*uNight*.30;
+ if(f==5)v=mix(v,vec3(1.,.10,.08),uNight*step(.0,sin(uT*2.2+k.g*20.)));if(f==11)v=mix(v,k.g>.9?vec3(1.4,.70,.10):vec3(1.,.74,.40),max(uNight,k.g>.9?1.:.25)); // over .9: a warning light, which also shows by dayif(f==12)v+=vec3(.55,.36,.62)*uNight*.30;
  // snow lies on what is open to the sky: the upper edges of everything, the roofs, and the grass, where it comes in patches first
  if(uSnow.y>.02&&f!=19&&f!=13&&f!=14&&f!=10){float n=hs(ivec2(q.x/2,q.y)),d=uSnow.y,K=0.;int m=l==2?3:l==1?2:1;for(int i=1;i<=m;i++)if(p.y-i>=l*176&&texelFetch(uCity,p-ivec2(0,i),0).r<.002){K=smoothstep(float(i-1)*.30,float(i-1)*.30+.35,d+.25*(n-.5));break;}
 #ifdef STREETS
@@ -485,9 +486,9 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   vec3 c=sky(vec2(qq),qq),
 #endif
   c1=c;c=city(qq,uPar,c);
- // the rising sun outshines the edge of the towers, so its disc stays round
- if(uSunPx.x<258.&&uNight<.5&&qq.y<int(CY)&&c!=c1)c=mix(c,vec3(9.,6.2,3.2),smoothstep(9.,8.2,length(vec2(qq)-uSunPx)/1.5)*(1.-uStorm)*step(.02,uSunB.r));
- if(uMoonPx.x<258.&&uNight>.5&&qq.y<int(CY))c=mix(c,c1,smoothstep(9.,8.4,length(vec2(qq)-uMoonPx)/1.5)*uMoonK);float tk=1.;{vec4 tr=texelFetch(uTree,clamp(px+qq-q,ivec2(0),ivec2(uSize)-1),0);if(tr.a>.5){c=tr.rgb;gInk=true;gLeaf=true;gWood=tr.a<.9;if(tr.a>.90&&tr.a<.96)gLeaf=false;gD=.03;tk=.3;}}
+ // over the bay the rising sun outshines the edge of the towers, so its disc stays round. The port and the houses of the street stand in front of it
+ if(uView<1&&uSunPx.x<258.&&uNight<.5&&qq.y<int(CY)&&c!=c1)c=mix(c,vec3(9.,6.2,3.2),smoothstep(9.,8.2,length(vec2(qq)-uSunPx)/1.5)*(1.-uStorm)*step(.02,uSunB.r));
+ if(uView<1&&uMoonPx.x<258.&&uNight>.5&&qq.y<int(CY))c=mix(c,c1,smoothstep(9.,8.4,length(vec2(qq)-uMoonPx)/1.5)*uMoonK);float tk=1.;{vec4 tr=texelFetch(uTree,clamp(px+qq-q,ivec2(0),ivec2(uSize)-1),0);if(tr.a>.5){c=tr.rgb;gInk=true;gLeaf=true;gWood=tr.a<.9;if(tr.a>.90&&tr.a<.96)gLeaf=false;gD=.03;tk=.3;}}
   if(gInk&&MEDR+uMed.y>.3)gInk=false;
   // falling snow hides the far things first, in slow curtains
   if(uSnow.x>.004&&gD<19.){float t=1.-exp(-gD*uSnow.x*(.10+.30*vn(vec2(float(qq.x)*.012-uT*.16,float(qq.y)*.006+uT*.07))));c=mix(c,snowAir()*.92,t);if(t>.25)gInk=false;}
@@ -1061,9 +1062,9 @@ void main(){o=vec4(0);int m=find();if(m==0)discard;gather(P,n);float s=uDr.y;
  else if(m==4)o=vec4(edge(P)*.62*smoothstep(.86,1.02,P.z),SH);
  else{vec3 L=m==7?vec3(0):light(op)*shade()+(m==5||n.y>.5?torch(qq):vec3(0));if(m==5){o=vec4(al*L*uExp*.98,-SH);if(uTorch.w>.5&&length(qq-uTorch.xy)<1.6)o.rgb=vec3(9.,7.5,4.6);}else if(m==6)o=vec4(al*L*uExp*.92,SH);
  else o=vec4(wood_(P.xy,.10)*light(.4)*uExp,SH);}}`;
-// Small loose things: petals, leaves, sparks and the letters. xy place, z width and height, w depth (0: outside the window)
+// Small loose things: petals, leaves, sparks and the letters. xy place, z width and height, w depth (0: outside the window, -1: and behind the tree, less: only on the tree)
 export const BITV=HEAD+COMMON+`uniform sampler2D uTree;uniform vec4 uB[72];uniform vec3 uBc[72];flat out vec3 vC;flat out vec2 vS;
-void main(){vec4 b=uB[gl_VertexID];vC=uBc[gl_VertexID];vS=vec2(mod(b.z,8.),floor(b.z/8.));vec2 q=floor(b.xy);ivec2 g=clamp(ivec2(q+uCrop+(b.w<=0.?uCSh:uPar)),ivec2(-GX,-GY),ivec2(GW-GX-1,575));vec2 cw=EYE.xy+vec2(float(g.x)+.5-CX,CY-float(g.y)-.5)*(2.855/F),ce=clEd(cw.y);bool hid=b.w<=0.?idAt(g)!=0||cw.x<ce.x&&cw.x>CLL||cw.x>ce.y&&cw.x<CLR||b.w<-1.&&texelFetch(uTree,ivec2(q),0).a<.5:b.w<9.&&idAt(g)!=0&&invZ(g)>b.w+.006;float m=max(vS.x,vS.y);gl_Position=hid?vec4(9,9,9,1):vec4((q+m*.5)/uSize*2.-1.,0,1);gl_PointSize=m;}`;
+void main(){vec4 b=uB[gl_VertexID];vC=uBc[gl_VertexID];vS=vec2(mod(b.z,8.),floor(b.z/8.));vec2 q=floor(b.xy);ivec2 g=clamp(ivec2(q+uCrop+(b.w<=0.?uCSh:uPar)),ivec2(-GX,-GY),ivec2(GW-GX-1,575));vec2 cw=EYE.xy+vec2(float(g.x)+.5-CX,CY-float(g.y)-.5)*(2.855/F),ce=clEd(cw.y);bool hid=b.w<=0.?idAt(g)!=0||cw.x<ce.x&&cw.x>CLL||cw.x>ce.y&&cw.x<CLR||b.w<0.&&texelFetch(uTree,ivec2(q),0).a>.5==(b.w>=-1.):b.w<9.&&idAt(g)!=0&&invZ(g)>b.w+.006;float m=max(vS.x,vS.y);gl_Position=hid?vec4(9,9,9,1):vec4((q+m*.5)/uSize*2.-1.,0,1);gl_PointSize=m;}`;
 export const BITF=HEAD+`flat in vec3 vC;flat in vec2 vS;out vec4 o;void main(){vec2 p=gl_PointCoord*max(vS.x,vS.y);if(p.x>vS.x||p.y>vS.y)discard;o=vec4(vC,-1.);}`;
 // The page that turns: a sheet that rolls up around a cylinder and goes away over the fold. uPage = way, lift of the corner, -
 export const PAGEV=HEAD+COMMON+`uniform vec3 uPage;out vec3 vP,vN;out vec2 vU;

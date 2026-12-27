@@ -41,6 +41,8 @@ export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;co
   const m=R/3;for(let b=-m;b<=m;b++)for(let u=0;u<=1;u+=.03)set(0,x+b/m*(.4+(R-.4)*Math.pow(u,2.2)),top+q*(1-u),10,hs(x,1));for(let i=-R;i<=R;i++)if((i+R)%2==0)set(0,x+i,top,10,hs(x,1))};
  for(let x=300;x<346;x++)for(let y=SHORE[0]-3-Math.round(1.7*hs(x>>1,6));y<SHORE[0];y++)set(0,x,y,20,hs(x>>1,y));
  steel(311,193,12,4);steel(332,193,11,3);for(let x=312;x<=322;x++)set(0,x,188+(x>314&&x<320?1:0),12);steel(322,194,16,6);
+ // ---- far: the highway, on a long bridge behind the wheel and then between the gardens and the hotel. ROAD: the row on which the cars stand
+ const ROAD=x=>187-Math.round(2.6*Math.exp(-(((x-285)/46)**2)));for(let x=238;x<474;x++){const y=ROAD(x)+1;set(0,x,y,21,.75);set(0,x,y+1,2,.3);if(x%13==5)for(let j=y+2;j<SHORE[0]-1;j++)set(0,x,j,1,.4);if(x%26==5)set(0,x,y-4,11,.2)}
  // ---- far: the hotel. Three towers, each of two thin slabs that lean on each other: the glass face, and at its left end the two legs with light between them. One deck like a boat lies on top and stands out far to the left
  const B=SHORE[0];[[356,12,7.5,.47],[381,12,6.4,.51],[406,11,5.4,.56]].forEach(([x,g,out,join],n)=>{for(let y=149;y<B-2;y++){const v=(y-149)/(B-151),sp=out*Math.pow(v,1.9),a=Math.round(x-sp),gap=v>join?(v-join)/(1-join)*(out-1.6):0,e=Math.round(x+3+1.2*v*v),z=Math.round(x+3+g+1.6*v*v);
    for(let i=a;i<e;i++)if(!(gap>.4&&i>=a+3&&i<Math.min(e-2,a+3+gap+1)))set(0,i,y,30,i<a+3&&i<a+3&&(gap>.4||i<e-3)?.2:.7);for(let i=e;i<=z;i++)set(0,i,y,29,(i-e)/(z-e)*.98,n*20)}});
@@ -97,7 +99,13 @@ export function skyline(){const w=720,h=176,d=new Uint8Array(w*h*3*4);let n=0;co
  // what moves there: river boats, sails, and the jet of the lion. bg: the water without them
  const rect=[{x:200+32,y:h+190-118,w:260,h:24}],R0=rect[0],row=j=>((R0.y+j)*w+R0.x)*4,bg=new Uint8Array(R0.w*R0.h*4);for(let j=0;j<R0.h;j++)bg.set(d.subarray(row(j),row(j)+R0.w*4),j*R0.w*4);
  const on=(x,y,f,s,b)=>{x=Math.round(x);if(x>=200&&x<460&&y>=190&&y<214&&!d[((h+y-118)*w+x+32)*4])set(1,x,y,f,s,b)};
- const live=t=>{for(let j=0;j<R0.h;j++)d.set(bg.subarray(j*R0.w*4,(j+1)*R0.w*4),row(j));
+
+ // on the highway: small cars and the green buses. They pass behind the hotel
+ const R1={x:238+32,y:180-118,w:236,h:8},at1=j=>((R1.y+j)*w+R1.x)*4,bg1=new Uint8Array(R1.w*R1.h*4);for(let j=0;j<R1.h;j++)bg1.set(d.subarray(at1(j),at1(j)+R1.w*4),j*R1.w*4);rect.push(R1);
+ const way=t=>{for(let j=0;j<R1.h;j++)d.set(bg1.subarray(j*R1.w*4,(j+1)*R1.w*4),at1(j));const dot=(x,y,f,s)=>{if(x<238||x>=474)return;const v=d[((y-118)*w+x+32)*4];if(v<29||v>31)set(0,x,y,f,s)};
+  for(let i=0;i<15;i++){const D=i%3?1:-1,q=t/[27,29][i&1]*D+i/15+.03*hs(i,4),k=Math.floor(q),x=Math.round(232+(q-k)*248),h=hs(k,i+60),bus=h<.2,y=ROAD(x);if(h>.85)continue;
+   if(bus){for(let e=0;e<6;e++){dot(x+e,y-2,24,1);dot(x+e,y-1,e%5?4:24,e%5?.9:1);dot(x+e,y,24,.8)}}else for(let e=0;e<3;e++)dot(x+e,y,h<.5?21:h<.7?25:23,.9);dot(D>0?x+(bus?6:3):x-1,y,11,.2)}};
+ const live=t=>{way(t);for(let j=0;j<R0.h;j++)d.set(bg.subarray(j*R0.w*4,(j+1)*R0.w*4),row(j));
   for(let i=0;i<9;i++){const u=i/8;for(let k=0;k<2;k++)if(hs(i+k*9,Math.floor(t*10)-i)<.85-.3*u)on(LION[0]-1-i,Math.round(LION[1]-10+10*u*u)+k,21,1,9)}for(let i=0;i<4;i++)if(hs(i,Math.floor(t*8))<.6)on(LION[0]-11+i,LION[1]+(i&1),21,.9,9);
   // a river boat: a low dark hull with a high bow, a roof on posts, a warm lamp under it
   for(const[p,y,v]of[[60,209,2.2],[190,207,-1.7],[245,208,1.3]]){const x=Math.floor(200+(((p+v*t)%290)+290)%290)-20,D=v>0,q=(i,j,f,s)=>on(D?x+i:x+14-i,y-j,f,s);
