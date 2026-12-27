@@ -669,30 +669,11 @@ float den(vec3 p,bool fine){float y=(p.y-uTy.w)/uTy.x;if(y<0.||p.y>4.7)return 0.
  s+=(puff(N(w*vec3(.20,.25,.20)+vec3(0,-uCT*.006,0)))-.42)*.62*e;
  if(fine)s+=(puff(N(w*.55+vec3(0,-uCT*.012,0)))-.42)*.30*e+(puff(N(w*1.35+vec3(.3,-uCT*.02,0)))-.42)*.15*e;
  return clamp(s*11.,0.,1.)*smoothstep(0.,.05,y);}
-// Last distance inside a vertical cylinder, or zero if the ray misses it.
-float lastIn(vec3 d,vec2 centre,float radius,float base,float top){
- float b=dot(d.xz,centre),a=dot(d.xz,d.xz),disc=b*b-a*(dot(centre,centre)-radius*radius);
- float r=sqrt(max(0.,disc)),end=min((b+r)/a,top/d.y);
- return disc>=0.&&end>=max((b-r)/a,base/d.y)?end:0.;}
 void main(){vec2 q=vec2(84.,0.)+gl_FragCoord.xy/uOut*vec2(480.,208.);vec3 d=vec3((q.x+.5-328.)/460.,(178.-q.y-.5)/460.,-1.);if(d.y<.012){o=vec4(0,0,0,1);return;}
  float top=uTy.y>.01?4.6:min(uTy.w+uTy.x*1.35,4.6),s0=max(mix(8.6,4.6,uSt),uTy.w/d.y),s1=min(34.,top/d.y);if(s1<=s0){o=vec4(0,0,0,1);return;}ivec2 g=ivec2(gl_FragCoord.xy);float J=float((g.x&1)*2+(g.y&1)*(3-(g.x&1)*2))/4.;
  // steps grow with the distance, as a point of the picture does
  const int M=54;float T=1.,k=pow(s1/s0,1./float(M)),s=s0*pow(k,J),cs=dot(normalize(d),uL);vec3 a=vec3(0);vec3 L=normalize(vec3(uL.x*2.,uL.y*.8+.34,uL.z*.30+mix(.40,1.,smoothstep(.05,.40,uL.y))));
- // Keep the original spacing and jitter. Before 11.4 neither tower nor anvil can reach
- // the ray. Even full cover (1.15) plus all detail (.58*1.07) must beat the near fade.
- int i=0;
- while(i<M&&s<11.4){
-  float y=(d.y*s-uTy.w)/uTy.x;
-  if(y*(.50+.62*y)+(1.-uSt)*1.6*smoothstep(11.5,8.5,s)<1.772)break;
-  s*=k;i++;}
- // Above the ordinary layer only the tower and anvil can contribute. Bound both
- // with room for the -.62 cutoff in den; the anvil's horizontal scale is at most 4.4.
- float end=35.;
- if(uTy.y>.01){
-  float tower=lastIn(d,vec2(1.7,-17.),3.6,uTy.w,3.91);
-  float anvil=lastIn(d,vec2(2.3,-17.),6.2,3.15,4.6);
-  end=max((uTy.w+1.35*uTy.x)/d.y,max(tower,anvil));}
- for(;i<M&&s<=end;i++){float ds=s*(k-1.);vec3 p=d*s;float e=den(p,true);if(e>.01){float od=0.;for(int j=0;j<4;j++){float r=.10*pow(1.95,float(j));od+=den(p+L*r,j<1)*r;}
+ for(int i=0;i<M;i++){float ds=s*(k-1.);vec3 p=d*s;float e=den(p,true);if(e>.01){float od=0.;for(int j=0;j<4;j++){float r=.10*pow(1.95,float(j));od+=den(p+L*r,j<1)*r;}
    float li=exp(-od*6.5)+exp(-od*1.6)*.12,ab=exp(-e*ds*5.5),w=T*(1.-ab),h=clamp((p.y-uTy.w)/1.7,0.,1.);a+=w*vec3(li*(1.-.35*exp(-e*4.)),.12+.88*smoothstep(0.,1.,h),smoothstep(9.,32.,s));T*=ab;if(T<.02)break;}s*=k;}
  float far=smoothstep(.012,.035,d.y);o=vec4(a*far,mix(1.,T,far));}`;
 // The pane, one texel for each picture pixel: r shade (.5 clear, below darker, above brighter), g mist, b water, a size. Beads sit in loose groups with dry gaps, many of one pixel, few of three;
