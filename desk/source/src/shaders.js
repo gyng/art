@@ -540,12 +540,10 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
  if(id==12&&abs(q.x-${PHOTO[0]})<9&&abs(q.y-${PHOTO[1]})<12&&alb.b>alb.r*.6)alb=texelFetch(uPics,ivec2(q.x-${PHOTO[0]}+8,uView*86+63+${PHOTO[1]}-q.y+11),0).rgb;
  if(id==10&&q.x>373&&q.x<412&&q.y>357&&q.y<383)alb*=1.75; // it stands in the darkest place of the room, and white plastic must not turn into wood there
  if(id==10&&q.y>364&&q.y<369)for(int i=0;i<2;i++){int a=q.x-(i==0?383:399),b=q.y-365;if(a>=0&&a<3){bool on=(i==0?uSock.x:uSock.y)>.5;alb=on?b==0?vec3(.72,.05,.03):b==3?vec3(.90,.86,.80):vec3(.66,.62,.58):b==0?vec3(.92,.88,.82):b==3?vec3(.10,.08,.10):vec3(.50,.46,.45);if(on&&b==0)neon=1.;}}
- // the desk calendar: a page on rings, with a red strip, the weather as a picture and the days in rows. uBar: the middle of its upper edge, which page, and how many points the foot of the page is up when somebody has touched it; the next page lies below
- if(id==12&&abs(float(q.x)-uBar.x)<13.&&abs(float(q.y)-uBar.y-9.)<13.){const int A[60]=int[60](0,460,562,0,460,562,0,460,562,0,32,546,260,112,1787,248,112,260,546,32,0,112,508,1020,1022,2047,2047,1022,0,0,112,508,1022,2047,1022,0,0,0,0,0,112,508,1022,2047,1022,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0),B[60]=int[60](0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,292,584,146,292,0,0,0,0,0,112,224,496,96,128,32,292,168,112,1022,112,168,292,32,0);
+ // Lift the foot of the calendar page. Page six is the sheet underneath.
+ if(id==12&&abs(float(q.x)-uBar.x)<13.&&abs(float(q.y)-uBar.y-9.)<13.){
   ivec2 e=q-ivec2(uBar.xy)+ivec2(12,0);int up=int(round(abs(uBar.w)));bool under=e.y>18-up;if(up>0&&!under)e.y=int(float(e.y)*18./float(18-up)+.5);
-  if(e.x>=0&&e.x<24&&e.y>=0&&e.y<19){alb=under?vec3(.44,.39,.33):e.y>0&&e.y<4?vec3(.50,.045,.05):e.y==18||e.x==23?vec3(.46,.40,.33):vec3(.74,.68,.58);if(e.y==0)alb=(e.x&3)==1||(e.x&3)==2?vec3(.10,.08,.10):vec3(.60,.55,.48);
-   ivec2 k=e-ivec2(2,6);int g=int(uBar.z);if(!under&&k.x>=0&&k.x<11&&k.y>=0&&k.y<10){int b=1<<(10-k.x);if((A[g*10+k.y]&b)!=0)alb=g==1?vec3(.72,.22,.02):g==0?vec3(.34,.24,.20):g==4?vec3(.13,.10,.20):vec3(.25,.27,.40);if((B[g*10+k.y]&b)!=0)alb=g==4?vec3(.74,.40,.02):vec3(.05,.17,.45);}
-   if(!under&&e.x>14&&e.x<22&&(e.x&1)==1&&e.y>5&&e.y<16&&(e.y&1)==0)alb=e.x==21?vec3(.58,.09,.07):vec3(.30,.26,.27);}}
+  if(e.x>=0&&e.x<24&&e.y>=0&&e.y<19)alb=texelFetch(uPics,ivec2(e.x,258+(under?6:int(uBar.z))*19+e.y),0).rgb;}
  // the face, pixel by pixel: closed eyes, nose, mouth, and one eye that opens
  if(id==3&&q.x<390&&q.y>282&&q.y<296){bool two=uCatB.w>.3||uFx.w>.5||uCat.z>.9;for(int k=0;k<2;k++){ivec2 e=q-(k==0?ivec2(379,287):ivec2(365,290));if(e.x<0||e.x>5)continue;bool op=k==0?uCat.z>.35||two:two;
    if(!op){if(e.y==(e.x==5?0:e.x==0||e.x==4?1:2))alb=vec3(.035,.012,.010);continue;}e.y+=e.x>3?1:0;
