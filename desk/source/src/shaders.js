@@ -14,6 +14,27 @@ precision highp float;precision highp int;precision highp sampler2D;precision hi
 #define SHADE(s,p) textureLod(s,p,0.)
 #endif
 `;
+const KOPI=`const vec3 MG=vec3(${f(PLACE.mug[0])},.74,${f(PLACE.mug[1])});const float MH=.109,ML=.0927,MB=.0112,M0=.0352,M1=.0088;uniform vec3 uSpA,uSpB;uniform float uMk;
+`,HANDLE=`float mR(float y){return M0+M1*y/MH;}
+// The handle, in the plane through its middle: a slim D that leans. x away from the wall, y up. Gives the way to its middle line, and the side: outside is above 0
+const vec2 HD[9]=vec2[9](vec2(-.002,.0815),vec2(.011,.0830),vec2(.0215,.0800),vec2(.0285,.0720),vec2(.0305,.0590),vec2(.0275,.0440),vec2(.0205,.0300),vec2(.0100,.0190),vec2(-.002,.0145));
+vec2 ear(vec2 p){vec2 r=vec2(1.);for(int i=0;i<8;i++){vec2 b=HD[i+1]-HD[i],w=p-HD[i];w-=b*clamp(dot(w,b)/dot(b,b),0.,1.);float l=length(w);if(l<r.x)r=vec2(l,b.x*w.y-b.y*w.x);}return r;}
+`;
+// Each half runs away from its light. Leave room past sqrt(.45) for the last soft edge.
+export const MW=384,MT=128;
+const MAP=`uniform vec4 uMugAxes;
+const vec2 ms=vec2(${f(MW)},${f(MT)}),foot=vec2(.064,.128);
+`;
+export const MUGMAP=HEAD+KOPI+HANDLE+MAP+`uniform vec3 uSunD,uLampP;out vec4 o;
+// What gets through the glass, coffee and spoon. The round body gathers light to a warm line.
+vec3 mugT(vec3 w,vec3 L){float hl=length(L.xz);vec2 h=L.xz/max(hl,1e-4);float a=-dot(w.xz,h),s=(w.x*h.y-w.z*h.x);if(a<-.02)return vec3(1.);float y=w.y+a*L.y/max(hl,.05),r=mR(clamp(y,0.,MH));vec3 T=vec3(1.);
+ float in_=smoothstep(r+.0025,r-.0025,abs(s))*smoothstep(MH+.004+.05*a,MH-.004-.03*a,y);if(in_>0.){float u=s/r,e=exp(-u*u/(.05+.05*a));vec3 k=mix(vec3(.42,.17,.05),vec3(.50,.30,.16),uMk*.8)*(.22+3.8*e*exp(-a*1.6));vec3 c=vec3(.62+1.5*e);float cof=smoothstep(MB-.004,MB+.004,y)*smoothstep(ML+.004,ML-.004,y);T=mix(vec3(1.),mix(c,k,cof),in_);T*=1.-.45*in_*smoothstep(.72,.95,abs(u));}
+ {vec3 A=uSpA,b=uSpB-uSpA,q=w-A;float bb=dot(b,b),bl=dot(b,L),qb=dot(q,b),ql=dot(q,L),D=max(bb-bl*bl,1e-6);float t=clamp((qb-bl*ql)/D,0.,1.),k=t*bl-ql;if(k>0.){float d=length(q+L*k-b*t);T*=1.-.62*smoothstep(.0052+.010*k,.0015,d)*smoothstep(.45,.55,t);}}
+ if(abs(L.z)>.02){float t=-w.z/L.z;if(t>0.){vec2 e=vec2(-(w.x+L.x*t)-mR(w.y+L.y*t),w.y+L.y*t);if(e.x>-.003&&e.x<.045&&e.y>0.&&e.y<.1)T*=1.-.34*smoothstep(.0062+.02*t,.0025,ear(e).x);}}
+ return T;}
+void main(){vec2 p=gl_FragCoord.xy;bool lamp=p.x>=ms.x;if(lamp)p.x-=ms.x;
+ vec2 h=lamp?uMugAxes.zw:uMugAxes.xy,q=p*.002-foot,x=-h*q.x+vec2(-h.y,h.x)*q.y;
+ vec3 w=vec3(x.x,0,x.y);o=vec4(mugT(w,lamp?normalize(uLampP-MG-w):uSunD),1.);}`;
 export const COMMON=`
 #define PI 3.14159265
 const vec3 EYE=vec3(.12,1.42,2.95);
@@ -50,17 +71,6 @@ float lampVis(vec3 P,float ang){vec4 c=uLampM*vec4(P,1);if(c.w<=0.)return 0.;vec
  if(n<.5)return 1.;zb/=n;float w=clamp(.022*(L-zb)/zb/L*.55,.002,.05),v=0.;float bz=(1.54-.12/(L-.007))/1.46*.5+.5;for(int i=0;i<uTaps;i++){float r=sqrt((float(i)+.5)/float(uTaps)),a=float(i)*2.39996+ang;v+=SHADE(uLampS,vec3(s.xy+vec2(cos(a),sin(a))*r*w,bz));}return v/float(uTaps);}
 // every drop on the pane takes light out of the beam and gathers it beside its shadow
 float glassSun(vec3 P){if(uGlsOn<.5||uSunD.z>-.01)return 1.;vec3 w=P+uSunD*((P.z+.13)/-uSunD.z);float k=F/(EYE.z+.13);vec2 u=(vec2(CX+(w.x-EYE.x)*k,CY-(w.y-EYE.y)*k)-vec2(138.,50.))/vec2(344.,216.);if(any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1))))return 1.;float l=clamp((P.z+.13)*1.1,.6,1.8);return 1.-.62*textureLod(uGls,u,l).b+.42*textureLod(uGls,u,l+1.7).b;}
-// The glass of kopi stands at MG. What a ray towards the light keeps after it went through glass, coffee and the spoon; the round body gathers it to a warm line behind the glass
-const vec3 MG=vec3(${f(PLACE.mug[0])},.74,${f(PLACE.mug[1])});const float MH=.109,ML=.0927,MB=.0112,M0=.0352,M1=.0088;uniform vec3 uSpA,uSpB;uniform float uMk;
-float mR(float y){return M0+M1*y/MH;}
-// The handle, in the plane through its middle: a slim D that leans. x away from the wall, y up. Gives the way to its middle line, and the side: outside is above 0
-const vec2 HD[9]=vec2[9](vec2(-.002,.0815),vec2(.011,.0830),vec2(.0215,.0800),vec2(.0285,.0720),vec2(.0305,.0590),vec2(.0275,.0440),vec2(.0205,.0300),vec2(.0100,.0190),vec2(-.002,.0145));
-vec2 ear(vec2 p){vec2 r=vec2(1.);for(int i=0;i<8;i++){vec2 b=HD[i+1]-HD[i],w=p-HD[i];w-=b*clamp(dot(w,b)/dot(b,b),0.,1.);float l=length(w);if(l<r.x)r=vec2(l,b.x*w.y-b.y*w.x);}return r;}
-vec3 mugT(vec3 P,vec3 L){vec3 w=P-MG;if(dot(w.xz,w.xz)>.45||w.y>.2)return vec3(1.);float hl=length(L.xz);vec2 h=L.xz/max(hl,1e-4);float a=-dot(w.xz,h),s=(w.x*h.y-w.z*h.x);if(a<-.02)return vec3(1.);float y=w.y+a*L.y/max(hl,.05),r=mR(clamp(y,0.,MH));vec3 T=vec3(1.);
- float in_=smoothstep(r+.0025,r-.0025,abs(s))*smoothstep(MH+.004+.05*a,MH-.004-.03*a,y);if(in_>0.){float u=s/r,e=exp(-u*u/(.05+.05*a));vec3 k=mix(vec3(.42,.17,.05),vec3(.50,.30,.16),uMk*.8)*(.22+3.8*e*exp(-a*1.6));vec3 c=vec3(.62+1.5*e);float cof=smoothstep(MB-.004,MB+.004,y)*smoothstep(ML+.004,ML-.004,y);T=mix(vec3(1.),mix(c,k,cof),in_);T*=1.-.45*in_*smoothstep(.72,.95,abs(u));}
- {vec3 A=uSpA,b=uSpB-uSpA,q=w-A;float bb=dot(b,b),bl=dot(b,L),qb=dot(q,b),ql=dot(q,L),D=max(bb-bl*bl,1e-6);float t=clamp((qb-bl*ql)/D,0.,1.),k=t*bl-ql;if(k>0.){float d=length(q+L*k-b*t);T*=1.-.62*smoothstep(.0052+.010*k,.0015,d)*smoothstep(.45,.55,t);}}
- if(abs(L.z)>.02){float t=-w.z/L.z;if(t>0.){vec2 e=vec2(-(w.x+L.x*t)-mR(w.y+L.y*t),w.y+L.y*t);if(e.x>-.003&&e.x<.045&&e.y>0.&&e.y<.1)T*=1.-.34*smoothstep(.0062+.02*t,.0025,ear(e).x);}}
- return T;}
 // the newspaper: middle, half size and turn on the desk
 const vec3 NC=vec3(${f(PLACE.news[0])},.7415,${f(PLACE.news[1])});const vec2 NH=vec2(.165,.108);const float NA=${f(PLACE.news[2])};vec2 nLoc(vec2 p){p-=NC.xz;float c=cos(NA),s=sin(NA);return vec2(c*p.x+s*p.y,-s*p.x+c*p.y);}
 // a soft sheen on the coat. The hairs lie back along the body and down; the sheen runs in short streaks along them and shifts a little with each breath
@@ -216,6 +226,16 @@ int seek(ivec2 p,out ivec2 q){ivec2 r=ivec2(texelFetch(uBounds,(inside(p)+ivec2(
  gO=0;if(a<0)return -1;if(uTwo>.5&&b<0&&texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).r<.5){gO=1;return -1;}return -2;}
 void main(){ivec2 q;int i=seek(ivec2(gl_FragCoord.xy)-${RIM}+ivec2(uCrop),q);so=(q.x+512)|(q.y+512)<<12|gO<<24|(i+2)<<25;}`;
 export const SCENE=HEAD+COMMON+`
+#ifdef ROOM
+${KOPI}${MAP}
+uniform sampler2D uMugMap;uniform ivec2 uMugOn;
+vec3 throughMug(vec3 w,vec3 L,vec2 h,float side){
+ // Test the receiver before sliding it: the paw can be on the lit side even when its desk point is in shadow.
+ if(dot(w.xz,L.xz)>.02*max(length(L.xz),1e-4)||L.y<=.0001)return vec3(1.);
+ vec2 x=w.xz-L.xz*(w.y/L.y),p=(vec2(-dot(x,h),dot(x,vec2(-h.y,h.x)))+foot)/.002;
+ vec2 d=min(p,ms-p);float edge=min(d.x,d.y);if(edge<=.5)return vec3(1.);
+ return mix(vec3(1.),textureLod(uMugMap,vec2((p.x/ms.x+side)*.5,p.y/ms.y),0.).rgb,smoothstep(.5,16.,edge));}
+#endif
 uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec4 uBar;uniform vec3 uSock;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
 // DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
 #ifdef DRY
@@ -227,18 +247,13 @@ uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18
 #define MEDR 0.
 #else
 #define MEDR uMed.x
-#ifdef LEAN
-#define FRONT 0.
-#else
 #define FRONT uStorm
 #endif
-#endif
-// SNOWS: flakes, the drift on the ledge and the ice on the panes. Snow is rare, so this one is built only when some is on its way
-// LEAN: SNOWS without falling rain, drips and the storm, none of which snow has. For browsers that stand still while they build: it takes about half the time
-#if (defined(SPLIT)||defined(PANE))&&!defined(SNOWS)
+// VIEW keeps the distance, so it can veil the far things in snow before the pane draws the flakes.
+// Keep the rain in the snow pane too: the glass can still be wet as the snow comes and goes.
+#if defined(DRY)||(defined(PANE)&&!defined(SNOWS))
 #define uSnow vec2(0.)
 #endif
-// VIEW and PANE: out in two programs, for any weather but snow. VIEW is all that stands outside, PANE what falls in front of it and what the glass shows. For browsers that stand still while they build: outW, the dearest one, is not needed there
 // WHERE says for each point which point of the bake it shows, whether the curtain, the room or the view outside is there, and what the search found, in whole numbers. The other programs of this family read it. So the long search is built once, and made only when something moved
 // SKYP and SEAP draw the sky and the water by themselves, and SPLIT reads both: three programs that are built side by side are ready long before one that has it all. The numbers go over as they are, bit by bit
 #ifdef WHERE
@@ -480,14 +495,12 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   wo=floatBitsToUint(vec4(c,gInk?gLeaf?gWood?-3.:-2.:-1.:0.));return;}
 #else
   float gx=float(q.x),gy=float(q.y);vec3 rl=mix(vec3(.36,.42,.50),vec3(.115,.120,.185),uNight)+uAirS*2.+uNight*(vec3(.50,.25,.09)*smoothstep(190.,245.,gy)*.75+GLOW(vec3(.34,.16,.48))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.)*.75)+vec3(.9,.95,1.3)*uBolt;
-#ifndef LEAN
   if(MEDR>.005&&uFall>.5){float sh=sheet(vec2(q)),wv=.35+1.3*vn(vec2(gx*.011-uT*.9,uT*.45)),r=0.;
    // the middle: thin and faint, many. near: few, long and fast. Both stay in their column of whole points, so nothing blinks between two columns
    for(int k=0;k<2;k++){if(float(k)>=uDeps)break;float len=k==0?9.:30.,sl=uSlant*(k==0?1.:1.25)+.03,v=k==0?170.:430.,xx=gx+gy*sl+float(k)*37.;int cx=int(floor(xx));float h=hs(ivec2(cx,k*31+5)),cel=len*(k==0?5.:9.),y=gy-uT*v*(.88+.24*h)+h*900.,n=floor(y/cel),f=(y-n*cel)/(len*(.6+.4*h));if(f>1.)continue;
      float d=(k==0?.26:.045)*MEDR*(.25+MEDR)*(k==0?(.4+.9*sh):1.)*wv;if(hs(ivec2(cx+int(n)*17,k+40))<d)r+=(k==0?.11:.15)*(1.+1.2*uNight)*(.35+.65*f);}
    // water that runs off the top of the frame, and off the leaves for a while after the rain
    c=mix(c,max(c,rl*.9+c*.3),min(r,.55));}
-#endif
   // the light on snow near the window: the sky, the street below, and what the desk lamp sends out through the glass
   if(uSnow.x+uSnow.y>.004){vec3 S0=mix(snowLie(1.),snowLie(1.)*.80,uNight)+uNight*(vec3(.42,.20,.075)*smoothstep(150.,250.,gy)+GLOW(vec3(.20,.08,.26))*exp(-length(vec2(q)-vec2(${f(FLY[0])},${f(FLY[1])}))/34.))+vec3(.9,.95,1.3)*uBolt;
    vec3 O=EYE+vec3((gx+.5-CX)/F,(CY-gy-.5)/F,-1.)*3.20,ld=O-uLampP;vec3 S1=S0+uLampC*(lampPro(O)*.9+.055/max(dot(ld,ld),.05));
@@ -501,11 +514,9 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
    if(uSnow.y>.03){float side=1.-min(smoothstep(0.,46.,gx-138.),min(smoothstep(0.,46.,476.-gx),smoothstep(0.,26.,abs(gx-262.)))),hh=uSnow.y*(q.y>200?3.2+2.6*vn(vec2(gx*.045,3.))+5.*side*side:1.6);
     for(int i=1;i<11;i++){if(float(i)>hh+.5)break;if(idAt(qp+ivec2(0,i))==10){float o_=clamp((float(i)+1.2)/(hh+.5),0.,1.);c=mix(S1*.52,S1,smoothstep(.45,1.,o_));gInk=false;break;}}
     float lo=smoothstep(150.,252.,gy),e=side*lo*uSnow.y,fe=abs(fract((gx*.7+gy*.45)*.11+vn(vec2(gx,gy)*.10)*1.6)-.5)*2.;if(e>.05&&vn(vec2(gx,gy)*.33)*.55+fe*.55<e*1.05){c=mix(c,S1*.85,.18+.34*e);gInk=false;}}}
-#ifndef LEAN
   if(uWet>.05&&uFall>.5){for(int k=0;k<2;k++){int w=k==0?19:27,cx=q.x/w;if(k==1&&q.x>255)break;float T=mix(.9,2.6,hs(ivec2(cx,71+k))),ph=uT/T+hs(ivec2(cx,72+k));float am=k==0?uWet*(.25+.75*min(uRain*2.,1.)):uWet*.55;if(hs(ivec2(cx,int(ph)+73))>am||q.x-cx*w!=3+int(hs(ivec2(cx,int(ph)*3))*float(w-6)))continue;float t=fract(ph)*T,y=(k==0?57.:110.+90.*hs(ivec2(cx,int(ph)+9)))+190.*t*t,l=1.+18.*t;if(gy<y&&gy>y-l)c=mix(c,max(c,rl),.55);}
    // splashes on the ledge outside and on the rail
    int by=q.y<200?0:idAt(qp+ivec2(0,1))==10?1:idAt(qp+ivec2(0,2))==10?2:0;float ry=gy-(CY+67.);if(ry>3.6&&ry<=5.5)by=ry>4.6?1:2;if(by>0&&uRain>.03){float t=floor(uT*11.)+floor(gx/3.)*.37;if(hs(ivec2(q.x/2+int(t)*7,int(t)*13+by))<uRain*(by==1?.20:.07))c=mix(c,rl*1.25,.75);}}
-#endif
   // the lit room in the pane. Both faces of the glass mirror it, so it is doubled; it only shows where the view is darker, and water breaks it up
   if(uGh>.01&&!dr){ivec2 g=q-ivec2(240,160)-uGhP;if(uWet>.05)g.x+=int(round((vn(vec2(q.x/3,q.y)*vec2(.5,.23))-.5)*7.*uWet));vec3 r=vec3(0);if(g.x>1&&g.y>0&&g.x<260&&g.y<112)r=texelFetch(uGho,g,0).rgb+texelFetch(uGho,g-ivec2(3,1),0).rgb*.5;
    vec2 m=max(abs(vec2(q-uGhP)-vec2(292.,229.))-vec2(40.,24.),0.);r+=(uScrC[0]+uScrC[1]+uScrC[2])*.15*exp(-length(m)/15.)*smoothstep(0.,5.,length(m));
@@ -531,12 +542,10 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
  if(id==12&&abs(q.x-${PHOTO[0]})<9&&abs(q.y-${PHOTO[1]})<12&&alb.b>alb.r*.6)alb=texelFetch(uPics,ivec2(q.x-${PHOTO[0]}+8,uView*86+63+${PHOTO[1]}-q.y+11),0).rgb;
  if(id==10&&q.x>373&&q.x<412&&q.y>357&&q.y<383)alb*=1.75; // it stands in the darkest place of the room, and white plastic must not turn into wood there
  if(id==10&&q.y>364&&q.y<369)for(int i=0;i<2;i++){int a=q.x-(i==0?383:399),b=q.y-365;if(a>=0&&a<3){bool on=(i==0?uSock.x:uSock.y)>.5;alb=on?b==0?vec3(.72,.05,.03):b==3?vec3(.90,.86,.80):vec3(.66,.62,.58):b==0?vec3(.92,.88,.82):b==3?vec3(.10,.08,.10):vec3(.50,.46,.45);if(on&&b==0)neon=1.;}}
- // the desk calendar: a page on rings, with a red strip, the weather as a picture and the days in rows. uBar: the middle of its upper edge, which page, and how many points the foot of the page is up when somebody has touched it; the next page lies below
- if(id==12&&abs(float(q.x)-uBar.x)<13.&&abs(float(q.y)-uBar.y-9.)<13.){const int A[60]=int[60](0,460,562,0,460,562,0,460,562,0,32,546,260,112,1787,248,112,260,546,32,0,112,508,1020,1022,2047,2047,1022,0,0,112,508,1022,2047,1022,0,0,0,0,0,112,508,1022,2047,1022,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0),B[60]=int[60](0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,292,584,146,292,0,0,0,0,0,112,224,496,96,128,32,292,168,112,1022,112,168,292,32,0);
+ // Lift the foot of the calendar page. Page six is the sheet underneath.
+ if(id==12&&abs(float(q.x)-uBar.x)<13.&&abs(float(q.y)-uBar.y-9.)<13.){
   ivec2 e=q-ivec2(uBar.xy)+ivec2(12,0);int up=int(round(abs(uBar.w)));bool under=e.y>18-up;if(up>0&&!under)e.y=int(float(e.y)*18./float(18-up)+.5);
-  if(e.x>=0&&e.x<24&&e.y>=0&&e.y<19){alb=under?vec3(.44,.39,.33):e.y>0&&e.y<4?vec3(.50,.045,.05):e.y==18||e.x==23?vec3(.46,.40,.33):vec3(.74,.68,.58);if(e.y==0)alb=(e.x&3)==1||(e.x&3)==2?vec3(.10,.08,.10):vec3(.60,.55,.48);
-   ivec2 k=e-ivec2(2,6);int g=int(uBar.z);if(!under&&k.x>=0&&k.x<11&&k.y>=0&&k.y<10){int b=1<<(10-k.x);if((A[g*10+k.y]&b)!=0)alb=g==1?vec3(.72,.22,.02):g==0?vec3(.34,.24,.20):g==4?vec3(.13,.10,.20):vec3(.25,.27,.40);if((B[g*10+k.y]&b)!=0)alb=g==4?vec3(.74,.40,.02):vec3(.05,.17,.45);}
-   if(!under&&e.x>14&&e.x<22&&(e.x&1)==1&&e.y>5&&e.y<16&&(e.y&1)==0)alb=e.x==21?vec3(.58,.09,.07):vec3(.30,.26,.27);}}
+  if(e.x>=0&&e.x<24&&e.y>=0&&e.y<19)alb=texelFetch(uPics,ivec2(e.x,258+(under?6:int(uBar.z))*19+e.y),0).rgb;}
  // the face, pixel by pixel: closed eyes, nose, mouth, and one eye that opens
  if(id==3&&q.x<390&&q.y>282&&q.y<296){bool two=uCatB.w>.3||uFx.w>.5||uCat.z>.9;for(int k=0;k<2;k++){ivec2 e=q-(k==0?ivec2(379,287):ivec2(365,290));if(e.x<0||e.x>5)continue;bool op=k==0?uCat.z>.35||two:two;
    if(!op){if(e.y==(e.x==5?0:e.x==0||e.x==4?1:2))alb=vec3(.035,.012,.010);continue;}e.y+=e.x>3?1:0;
@@ -595,12 +604,16 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
  irr*=nsh;vec3 spec=vec3(0);float rough=id==2?.30:id==7?.16:id==4?.28:id==6?.25:id==13?.35:id==9?.35:id==10?.42:id==15?.35:.6,sp=id==2||id==4||id==7||id==6?1.:id==9||id==10||id==13||id==15?.7:0.;if(news){sp=0.;rough=.6;}
  // under the glass: less light close to it, and a faint wet ring
  if(id==2&&P.y>.735){vec2 m=P.xz-MG.xz;float r=length(m);if(r<.12){irr*=1.-.74*exp(-max(r-.034,0.)/.015);float w=smoothstep(.0045,.0015,abs(length(m-vec2(.010,.012))-.0365))*step(.035,r);alb*=1.-.45*w;irr*=1.+.25*w;}}
- if(dot(uSunC,vec3(1))>.0005){float nl=dot(n,uSunD);vec3 sC=uSunC*mugT(P,uSunD);if(big)sC=mix(sC,vec3(dot(sC,vec3(.35,.5,.15)))*vec3(1.15,1.,.45),.72);float tr=id==8?.62:id==9?.55:0.;bool fur=id==3||id==11||id==7;float v=0.;if(nl>0.||tr>0.||fur){vec3 B=nl>0.?n:-n;v=sunVis(P+B*(nl>0.?.004:.0)+uSunD*(tr>0.?.028:fur?.022:.008),ang);if(id!=8)v*=curtain(P,uSunD);v*=glassSun(P);}
+ bool sunOn=uMugOn.x!=0,lampOn=uMugOn.y!=0;vec3 sC=uSunC,lC=uLampC,ld=uLampP-P;if(lampOn)ld/=length(ld);
+ {vec3 w=P-MG;if(dot(w.xz,w.xz)<=.45&&w.y<=.2){
+  if(sunOn)sC*=throughMug(w,uSunD,uMugAxes.xy,0.);
+  if(lampOn)lC*=throughMug(w,ld,uMugAxes.zw,1.);}}
+ if(sunOn){float nl=dot(n,uSunD);if(big)sC=mix(sC,vec3(dot(sC,vec3(.35,.5,.15)))*vec3(1.15,1.,.45),.72);float tr=id==8?.62:id==9?.55:0.;bool fur=id==3||id==11||id==7;float v=0.;if(nl>0.||tr>0.||fur){vec3 B=nl>0.?n:-n;v=sunVis(P+B*(nl>0.?.004:.0)+uSunD*(tr>0.?.028:fur?.022:.008),ang);if(id!=8)v*=curtain(P,uSunD);v*=glassSun(P);}
   float fl=pow(max(nl,0.),.68)+tr*max(-nl,0.)*(id==8?1.:.9);if(fur){float nv=1.-max(dot(n,V),0.);fl=max(fl,max(nl+.25,0.)/1.25);irr+=sC*v*(id==3?halo(n,V,uSunD)*(2.+8.*lo):1.5*pow(nv,2.2)*smoothstep(-.75,.35,nl));if(id==3){fl*=1.-.45*lo;if(thin)irr+=sC*v*vec3(1.5,.42,.24)*max(-nl,0.);}}
   irr+=sC*fl*v*(id==2?mix(.46-.24*smoothstep(.60,.80,P.x),.52,smoothstep(.15,.40,uSunD.y)):1.)*(id==9&&nl<0.?vec3(.9,1.1,.3):vec3(1));
   if(id==3)irr+=sC*v*sheen(n,V,uSunD,P)*(1.-.6*uNoon);
   if(sp>0.&&nl>0.){vec3 h=normalize(uSunD+V);float a=rough*rough;if(id==2)a*=.8+.7*vn(P.xz*vec2(9.,170.));float nh=max(dot(n,h),0.),d=nh*nh*(a*a-1.)+1.,D=a*a/(PI*d*d),fr=.04+.96*pow(1.-max(dot(V,h),0.),5.),nv=max(dot(n,V),.05),g=1./max(4.*max(nl*(nv*(1.-a*.5)+a*.5),nv*(nl*(1.-a*.5)+a*.5))*1.,.02);spec+=sC*PI*min(D*fr*g*nl,.60)*sp*v*mix(.12,.30,smoothstep(.40,.12,uSunD.y))*(id==2?mix(1.,.16,lo*smoothstep(.60,.80,P.x)):1.);}}
- if(uLampC.r>.001){vec3 d=uLampP-P;float l=length(d);d/=l;vec3 lC=uLampC*mugT(P,d);if(big)lC=mix(lC,vec3(dot(lC,vec3(.35,.5,.15)))*vec3(1.1,1.,.6),.45);float nl=dot(n,d);if(id==3){float e=lampPro(P)*lampVis(P+n*.004+d*.016,ang);irr+=lC*e*(halo(n,V,d)*.85+sheen(n,V,d,P)*.55);if(thin)irr+=lC*e*vec3(1.5,.42,.24)*.6*max(-nl+.25,0.);}if(id==3)nl=(nl+.2)/1.2;if(id==8||id==9)nl=max(nl,-nl*.5);if(id==9&&dot(n,d)<0.)lC*=vec3(1.7,1.75,.45);if(nl>0.){float v=lampVis(P+n*.004,ang),e=lampPro(P)*v*(id==1||id==10?.42:1.);irr+=lC*e*nl;if(sp>0.){vec3 h=normalize(d+V);float a=rough*rough,nh=max(dot(n,h),0.),k=nh*nh*(a*a-1.)+1.,D=a*a/(PI*k*k),fr=.04+.96*pow(1.-max(dot(V,h),0.),5.);spec+=lC*e*nl*min(D*fr*3.1*.6,5.)*sp;}}}
+ if(lampOn){vec3 d=ld;if(big)lC=mix(lC,vec3(dot(lC,vec3(.35,.5,.15)))*vec3(1.1,1.,.6),.45);float nl=dot(n,d);if(id==3){float e=lampPro(P)*lampVis(P+n*.004+d*.016,ang);irr+=lC*e*(halo(n,V,d)*.85+sheen(n,V,d,P)*.55);if(thin)irr+=lC*e*vec3(1.5,.42,.24)*.6*max(-nl+.25,0.);}if(id==3)nl=(nl+.2)/1.2;if(id==8||id==9)nl=max(nl,-nl*.5);if(id==9&&dot(n,d)<0.)lC*=vec3(1.7,1.75,.45);if(nl>0.){float v=lampVis(P+n*.004,ang),e=lampPro(P)*v*(id==1||id==10?.42:1.);irr+=lC*e*nl;if(sp>0.){vec3 h=normalize(d+V);float a=rough*rough,nh=max(dot(n,h),0.),k=nh*nh*(a*a-1.)+1.,D=a*a/(PI*k*k),fr=.04+.96*pow(1.-max(dot(V,h),0.),5.);spec+=lC*e*nl*min(D*fr*3.1*.6,5.)*sp;}}}
  if((id==2||id==12)&&P.x>.30&&P.x<.78&&P.z>.58&&P.z<.86){float m=1.;for(int i=0;i<7;i++){vec3 a=uTail[i],b=uTail[i+1]-a,w=P-a;float t=clamp(dot(w,b)/dot(b,b),0.,1.);m=min(m,length(w-b*t)-.019);}irr*=1.-.55*exp(-max(m,0.)/.013);}
  // the polished desk mirrors the glass a little, more when the air is wet
  if(id==2&&!news&&P.y>.735&&abs(P.x-MG.x)<.06&&P.z>MG.z&&P.z<MG.z+.2){vec2 e=normalize(P.xz-EYE.xz),m=P.xz-MG.xz;float b=dot(m,e),g=b*b-dot(m,m)+M0*M0;if(g>0.&&b<0.){float t=-b-sqrt(g),y=t*(EYE.y-P.y)/length(P.xz-EYE.xz);vec3 k=y<MB?vec3(.5):y<MB+.020*(1.+3.*uMk)?mix(vec3(.80,.70,.55),vec3(.45,.27,.14),uMk):mix(vec3(.10,.035,.014),vec3(.45,.27,.14),uMk);spec+=k*((uSky[0]+uSky[1])*.20+uLampC*.35+uScrC[1]*.15)*(.30+.35*uWet)*exp(-t/.035);}}
@@ -826,7 +839,7 @@ void main(){int i=gl_VertexID;float big=r1(i,9);vec3 b=vec3(r1(i,1),r1(i,2),r1(i
  ivec2 g=ivec2(q+uCrop+round(sh));if(idAt(clamp(g,ivec2(-GX,-GY),ivec2(GW-GX-1,575)))==0)vC.rgb*=g.x<258&&g.y<104?0.:max(uNight*step(.02,lv),.55*smoothstep(.45,.15,uSunD.y)*(1.-uNight));if(g.x>=-GX&&g.x<GW-GX&&g.y>=-GY&&g.y<576&&idAt(g)!=0&&invZ(g)>1./z)vC=vec4(0);gl_Position=vec4((floor(q)+(vR==2.?vec2(0):vec2(.5)))/uSize*2.-1.,0,dot(vC.rgb,vec3(1))<.002?0.:1.);if(dot(vC.rgb,vec3(1))<.002)gl_Position=vec4(9,9,9,1);gl_PointSize=vR;}`;
 export const DUSTF=HEAD+`in vec4 vC;flat in float vR;uniform float uIn;out vec4 o;void main(){vec2 p=abs(gl_PointCoord-.5);float k=uIn;if(vR>2.)k*=max(p.x,p.y)<.2?1.:min(p.x,p.y)<.2?.55:.18;o=vec4(vC.rgb*k,0);}`;
 // The glass of kopi, traced for each pixel: wall, rim, heavy base, coffee over milk, the surface, the handle and the spoon. uBk holds the picture behind it, which the glass shows upside down
-export const MUGF=HEAD+COMMON+`uniform sampler2D uBk,uMilk,uSurf;uniform vec3 uSky[3],uScrC[3];uniform float uBolt,uGlint;uniform vec2 uGlP;out vec4 o;const vec2 B0=vec2(${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[0]-40)},${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[1]-47)}),BS=vec2(80.,56.);
+export const MUGF=HEAD+COMMON+KOPI+HANDLE+`uniform sampler2D uBk,uMilk,uSurf;uniform vec3 uSky[3],uScrC[3];uniform float uBolt,uGlint;uniform vec2 uGlP;out vec4 o;const vec2 B0=vec2(${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[0]-40)},${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[1]-47)}),BS=vec2(80.,56.);
 vec3 bg(vec2 q){return textureLod(uBk,clamp((q-B0)/BS,.01,.99),0.).rgb/uExp;}
 // milk nearly white, kopi dark and reddish, and the tan of the mixture between them
 vec3 kopi(float m){m=clamp(m,0.,1.);return m<.2?mix(vec3(.032,.0155,.0085),vec3(.205,.100,.043),pow(m/.2,.7)):mix(vec3(.205,.100,.043),vec3(.92,.86,.74),smoothstep(.2,.8,m));}
@@ -878,7 +891,7 @@ void main(){vec2 q=floor(gl_FragCoord.xy)+uCrop+uPar+.5;vec3 O=EYE-MG,d=normaliz
  c.b=mix(c.b,min(c.b,max(c.g*.94,c.r*.30)),smoothstep(.95,1.25,c.r/max(c.g,1e-4)));c.g=max(c.g,c.r*.40);
  o=vec4(c*uExp,body>.5?2.:.4184);}`; // 2: kopi, over which FINAL lays less of the haze and the glare
 // Steam: two thin wisps that leave the coffee, curl, spread and are gone after one and a half heights of the glass. In front light nearly nothing is seen of them, against a low sun or by lamp more. The spoon stays free
-export const STEAM=HEAD+COMMON+`uniform vec3 uSky[3];uniform vec2 uMug;uniform float uPuff,uIn;uniform vec3 uBend;out vec4 o;
+export const STEAM=HEAD+COMMON+KOPI+`uniform vec3 uSky[3];uniform vec2 uMug;uniform float uPuff,uIn;uniform vec3 uBend;out vec4 o;
 void main(){vec2 q=gl_FragCoord.xy;vec2 m=uMug-uCrop-uPar;float h=m.y+3.-q.y,H=44.+20.*uPuff;if(h<0.||h>H)discard;float k=h/H,a=0.;
  float drift=7.*(vn(vec2(uT*.16,3.))-.42)*k*k+4.*k*k+uBend.x*k*(1.+k)+uBend.y*sin(k*7.-uBend.z)*(1.-k)*3.;
  for(int i=0;i<2;i++){float s=float(i),c=(i==0?-3.2:1.4)*(1.-.35*k)+drift+(vn(vec2(h*.075-uT*.62,s*9.+uT*.07))-.5)*(1.5+15.*k)+(vn(vec2(h*.21-uT*1.1,s*5.+20.))-.5)*5.*k,w=1.15+4.2*k*k+2.*k,x=(q.x-m.x-c)/w;
