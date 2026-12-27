@@ -41,13 +41,21 @@ vec3 posAt(vec2 q,float iz){float z=1./iz;return EYE+vec3((q.x+.5-CX)/F*z,-(q.y+
 // The curtains hang in the plane z = .095. uCur, uCurV: their leading edges, as a curve from the rail to the hem. A direct beam does not get through the cloth: its light comes out soft (SCENE, cloth)
 uniform vec4 uCur;uniform vec2 uCurV;vec2 clEd(float y){float v=clamp(1.-(y-.45)/1.97,0.,1.);return uCur.xy+uCur.zw*v+uCurV*v*v;}
 float curtain(vec3 P,vec3 L){if(P.z<.11||L.z>-.01)return 1.;vec3 q=P+L*((P.z-.095)/-L.z);if(q.y<.45||q.y>2.42)return 1.;vec2 e=clEd(q.y);return 1.-.93*max(smoothstep(e.x+.005,e.x-.005,q.x),smoothstep(e.y-.005,e.y+.005,q.x));}
+// One rotation for all twelve points. The shorter searches stretch the same spiral to the rim.
+// Uniform counts keep D3D from expanding the searches.
+uniform int uSunBlock,uLampBlock,uLampRays;
+const vec2 disc[12]=vec2[12](
+ vec2(0.204124145,0.000000000),vec2(-0.260698496,0.238822726),vec2(0.039901264,-0.454688050),vec2(0.328598693,0.428590207),
+ vec2(-0.603012773,-0.106656435),vec2(0.571219167,-0.363375834),vec2(-0.191049822,0.710750753),vec2(-0.364394858,-0.701581347),
+ vec2(0.790564132,0.288689603),vec2(-0.822432618,0.339516209),vec2(0.396444261,-0.847249637),vec2(0.293015630,0.934063795));
+mat2 turnDisc(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 float sunVis(vec3 P,float ang){vec3 s=(uSunM*vec4(P,1)).xyz;if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return 0.;
- float R=.021,zb=0.,n=0.;for(int i=0;i<8;i++){float r=sqrt((float(i)+.5)/8.),a=float(i)*2.39996+ang;float z=textureLod(uSunZ,s.xy+vec2(cos(a),sin(a))*r*R*1.3/uSunE,0.).r;if(z<s.z-.00064){zb+=z;n++;}}
- if(n<.5)return 1.;float d=(s.z-zb/n)*17.;float w=clamp(d*.022*uSoft,.0016,.034*uSoft),v=0.;for(int i=0;i<uTaps;i++){float r=sqrt((float(i)+.5)/float(uTaps)),a=float(i)*2.39996+ang;v+=SHADE(uSunS,vec3(s.xy+vec2(cos(a),sin(a))*r*w/uSunE,s.z-.00053));}return v/float(uTaps);}
+ float R=.021,zb=0.,n=0.;mat2 rot=turnDisc(ang);for(int i=0;i<uSunBlock;i++){float z=textureLod(uSunZ,s.xy+rot*disc[i]*sqrt(12./8.)*R*1.3/uSunE,0.).r;if(z<s.z-.00064){zb+=z;n++;}}
+ if(n<.5)return 1.;float d=(s.z-zb/n)*17.;float w=clamp(d*.022*uSoft,.0016,.034*uSoft),v=0.;for(int i=0;i<uTaps;i++){v+=SHADE(uSunS,vec3(s.xy+rot*disc[i]*w/uSunE,s.z-.00053));}return v/float(uTaps);}
 float lampPro(vec3 P){vec3 d=P-uLampP;float l2=dot(d,d);return .30*smoothstep(.45,.80,dot(d,uLampD)/sqrt(l2))/max(l2,.003);}
 float lampVis(vec3 P,float ang){vec4 c=uLampM*vec4(P,1);if(c.w<=0.)return 0.;vec3 s=c.xyz/c.w*.5+.5;if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;
- float L=c.w,zb=0.,n=0.;for(int i=0;i<6;i++){float r=sqrt((float(i)+.5)/6.),a=float(i)*2.39996+ang;float z=textureLod(uLampZ,s.xy+vec2(cos(a),sin(a))*r*.022,0.).r;float zl=(2.*1.5*.04)/(1.54-(z*2.-1.)*1.46);if(zl<L-.012){zb+=zl;n++;}}
- if(n<.5)return 1.;zb/=n;float w=clamp(.022*(L-zb)/zb/L*.55,.002,.05),v=0.;float bz=(1.54-.12/(L-.007))/1.46*.5+.5;for(int i=0;i<uTaps;i++){float r=sqrt((float(i)+.5)/float(uTaps)),a=float(i)*2.39996+ang;v+=SHADE(uLampS,vec3(s.xy+vec2(cos(a),sin(a))*r*w,bz));}return v/float(uTaps);}
+ float L=c.w,zb=0.,n=0.;mat2 rot=turnDisc(ang);for(int i=0;i<uLampBlock;i++){float z=textureLod(uLampZ,s.xy+rot*disc[i]*sqrt(12./6.)*.022,0.).r;float zl=(2.*1.5*.04)/(1.54-(z*2.-1.)*1.46);if(zl<L-.012){zb+=zl;n++;}}
+ if(n<.5)return 1.;zb/=n;float w=clamp(.022*(L-zb)/zb/L*.55,.002,.05),v=0.;float bz=(1.54-.12/(L-.007))/1.46*.5+.5;for(int i=0;i<uTaps;i++){v+=SHADE(uLampS,vec3(s.xy+rot*disc[i]*w,bz));}return v/float(uTaps);}
 // every drop on the pane takes light out of the beam and gathers it beside its shadow
 float glassSun(vec3 P){if(uGlsOn<.5||uSunD.z>-.01)return 1.;vec3 w=P+uSunD*((P.z+.13)/-uSunD.z);float k=F/(EYE.z+.13);vec2 u=(vec2(CX+(w.x-EYE.x)*k,CY-(w.y-EYE.y)*k)-vec2(138.,50.))/vec2(344.,216.);if(any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1))))return 1.;float l=clamp((P.z+.13)*1.1,.6,1.8);return 1.-.62*textureLod(uGls,u,l).b+.42*textureLod(uGls,u,l+1.7).b;}
 // The glass of kopi stands at MG. What a ray towards the light keeps after it went through glass, coffee and the spoon; the round body gathers it to a warm line behind the glass
@@ -605,7 +613,12 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
   irr+=sC*fl*v*(id==2?mix(.46-.24*smoothstep(.60,.80,P.x),.52,smoothstep(.15,.40,uSunD.y)):1.)*(id==9&&nl<0.?vec3(.9,1.1,.3):vec3(1));
   if(id==3)irr+=sC*v*sheen(n,V,uSunD,P)*(1.-.6*uNoon);
   if(sp>0.&&nl>0.){vec3 h=normalize(uSunD+V);float a=rough*rough;if(id==2)a*=.8+.7*vn(P.xz*vec2(9.,170.));float nh=max(dot(n,h),0.),d=nh*nh*(a*a-1.)+1.,D=a*a/(PI*d*d),fr=.04+.96*pow(1.-max(dot(V,h),0.),5.),nv=max(dot(n,V),.05),g=1./max(4.*max(nl*(nv*(1.-a*.5)+a*.5),nv*(nl*(1.-a*.5)+a*.5))*1.,.02);spec+=sC*PI*min(D*fr*g*nl,.60)*sp*v*mix(.12,.30,smoothstep(.40,.12,uSunD.y))*(id==2?mix(1.,.16,lo*smoothstep(.60,.80,P.x)):1.);}}
- if(lampOn){vec3 d=ld;if(big)lC=mix(lC,vec3(dot(lC,vec3(.35,.5,.15)))*vec3(1.1,1.,.6),.45);float nl=dot(n,d);if(id==3){float e=lampPro(P)*lampVis(P+n*.004+d*.016,ang);irr+=lC*e*(halo(n,V,d)*.85+sheen(n,V,d,P)*.55);if(thin)irr+=lC*e*vec3(1.5,.42,.24)*.6*max(-nl+.25,0.);}if(id==3)nl=(nl+.2)/1.2;if(id==8||id==9)nl=max(nl,-nl*.5);if(id==9&&dot(n,d)<0.)lC*=vec3(1.7,1.75,.45);if(nl>0.){float v=lampVis(P+n*.004,ang),e=lampPro(P)*v*(id==1||id==10?.42:1.);irr+=lC*e*nl;if(sp>0.){vec3 h=normalize(d+V);float a=rough*rough,nh=max(dot(n,h),0.),k=nh*nh*(a*a-1.)+1.,D=a*a/(PI*k*k),fr=.04+.96*pow(1.-max(dot(V,h),0.),5.);spec+=lC*e*nl*min(D*fr*3.1*.6,5.)*sp;}}}
+ if(lampOn){vec3 d=ld;if(big)lC=mix(lC,vec3(dot(lC,vec3(.35,.5,.15)))*vec3(1.1,1.,.6),.45);float nl=dot(n,d);
+  if(id==3)nl=(nl+.2)/1.2;if(id==8||id==9)nl=max(nl,-nl*.5);if(id==9&&dot(n,d)<0.)lC*=vec3(1.7,1.75,.45);
+  // Only the cat needs a second shadow a little towards the lamp, for the glow on the fur.
+  float v=0.,glow=0.;vec3 p=P+n*.004;for(int i=0;i<uLampRays;i++){if(i==0?nl<=0.:id!=3)continue;float t=lampVis(i==0?p:p+d*.016,ang);if(i==0)v=t;else glow=t;}
+  if(id==3){float e=lampPro(P)*glow;irr+=lC*e*(halo(n,V,d)*.85+sheen(n,V,d,P)*.55);if(thin)irr+=lC*e*vec3(1.5,.42,.24)*.6*max(-nl+.25,0.);}
+  if(nl>0.){float e=lampPro(P)*v*(id==1||id==10?.42:1.);irr+=lC*e*nl;if(sp>0.){vec3 h=normalize(d+V);float a=rough*rough,nh=max(dot(n,h),0.),k=nh*nh*(a*a-1.)+1.,D=a*a/(PI*k*k),fr=.04+.96*pow(1.-max(dot(V,h),0.),5.);spec+=lC*e*nl*min(D*fr*3.1*.6,5.)*sp;}}}
  if((id==2||id==12)&&P.x>.30&&P.x<.78&&P.z>.58&&P.z<.86){float m=1.;for(int i=0;i<7;i++){vec3 a=uTail[i],b=uTail[i+1]-a,w=P-a;float t=clamp(dot(w,b)/dot(b,b),0.,1.);m=min(m,length(w-b*t)-.019);}irr*=1.-.55*exp(-max(m,0.)/.013);}
  // the polished desk mirrors the glass a little, more when the air is wet
  if(id==2&&!news&&P.y>.735&&abs(P.x-MG.x)<.06&&P.z>MG.z&&P.z<MG.z+.2){vec2 e=normalize(P.xz-EYE.xz),m=P.xz-MG.xz;float b=dot(m,e),g=b*b-dot(m,m)+M0*M0;if(g>0.&&b<0.){float t=-b-sqrt(g),y=t*(EYE.y-P.y)/length(P.xz-EYE.xz);vec3 k=y<MB?vec3(.5):y<MB+.020*(1.+3.*uMk)?mix(vec3(.80,.70,.55),vec3(.45,.27,.14),uMk):mix(vec3(.10,.035,.014),vec3(.45,.27,.14),uMk);spec+=k*((uSky[0]+uSky[1])*.20+uLampC*.35+uScrC[1]*.15)*(.30+.35*uWet)*exp(-t/.035);}}
