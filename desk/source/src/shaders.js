@@ -14,6 +14,27 @@ precision highp float;precision highp int;precision highp sampler2D;precision hi
 #define SHADE(s,p) textureLod(s,p,0.)
 #endif
 `;
+const KOPI=`const vec3 MG=vec3(${f(PLACE.mug[0])},.74,${f(PLACE.mug[1])});const float MH=.109,ML=.0927,MB=.0112,M0=.0352,M1=.0088;uniform vec3 uSpA,uSpB;uniform float uMk;
+`,HANDLE=`float mR(float y){return M0+M1*y/MH;}
+// The handle, in the plane through its middle: a slim D that leans. x away from the wall, y up. Gives the way to its middle line, and the side: outside is above 0
+const vec2 HD[9]=vec2[9](vec2(-.002,.0815),vec2(.011,.0830),vec2(.0215,.0800),vec2(.0285,.0720),vec2(.0305,.0590),vec2(.0275,.0440),vec2(.0205,.0300),vec2(.0100,.0190),vec2(-.002,.0145));
+vec2 ear(vec2 p){vec2 r=vec2(1.);for(int i=0;i<8;i++){vec2 b=HD[i+1]-HD[i],w=p-HD[i];w-=b*clamp(dot(w,b)/dot(b,b),0.,1.);float l=length(w);if(l<r.x)r=vec2(l,b.x*w.y-b.y*w.x);}return r;}
+`;
+// Each half runs away from its light. Leave room past sqrt(.45) for the last soft edge.
+export const MW=384,MT=128;
+const MAP=`uniform vec4 uMugAxes;
+const vec2 ms=vec2(${f(MW)},${f(MT)}),foot=vec2(.064,.128);
+`;
+export const MUGMAP=HEAD+KOPI+HANDLE+MAP+`uniform vec3 uSunD,uLampP;out vec4 o;
+// What gets through the glass, coffee and spoon. The round body gathers light to a warm line.
+vec3 mugT(vec3 w,vec3 L){float hl=length(L.xz);vec2 h=L.xz/max(hl,1e-4);float a=-dot(w.xz,h),s=(w.x*h.y-w.z*h.x);if(a<-.02)return vec3(1.);float y=w.y+a*L.y/max(hl,.05),r=mR(clamp(y,0.,MH));vec3 T=vec3(1.);
+ float in_=smoothstep(r+.0025,r-.0025,abs(s))*smoothstep(MH+.004+.05*a,MH-.004-.03*a,y);if(in_>0.){float u=s/r,e=exp(-u*u/(.05+.05*a));vec3 k=mix(vec3(.42,.17,.05),vec3(.50,.30,.16),uMk*.8)*(.22+3.8*e*exp(-a*1.6));vec3 c=vec3(.62+1.5*e);float cof=smoothstep(MB-.004,MB+.004,y)*smoothstep(ML+.004,ML-.004,y);T=mix(vec3(1.),mix(c,k,cof),in_);T*=1.-.45*in_*smoothstep(.72,.95,abs(u));}
+ {vec3 A=uSpA,b=uSpB-uSpA,q=w-A;float bb=dot(b,b),bl=dot(b,L),qb=dot(q,b),ql=dot(q,L),D=max(bb-bl*bl,1e-6);float t=clamp((qb-bl*ql)/D,0.,1.),k=t*bl-ql;if(k>0.){float d=length(q+L*k-b*t);T*=1.-.62*smoothstep(.0052+.010*k,.0015,d)*smoothstep(.45,.55,t);}}
+ if(abs(L.z)>.02){float t=-w.z/L.z;if(t>0.){vec2 e=vec2(-(w.x+L.x*t)-mR(w.y+L.y*t),w.y+L.y*t);if(e.x>-.003&&e.x<.045&&e.y>0.&&e.y<.1)T*=1.-.34*smoothstep(.0062+.02*t,.0025,ear(e).x);}}
+ return T;}
+void main(){vec2 p=gl_FragCoord.xy;bool lamp=p.x>=ms.x;if(lamp)p.x-=ms.x;
+ vec2 h=lamp?uMugAxes.zw:uMugAxes.xy,q=p*.002-foot,x=-h*q.x+vec2(-h.y,h.x)*q.y;
+ vec3 w=vec3(x.x,0,x.y);o=vec4(mugT(w,lamp?normalize(uLampP-MG-w):uSunD),1.);}`;
 export const COMMON=`
 #define PI 3.14159265
 const vec3 EYE=vec3(.12,1.42,2.95);
@@ -50,18 +71,6 @@ float lampVis(vec3 P,float ang){vec4 c=uLampM*vec4(P,1);if(c.w<=0.)return 0.;vec
  if(n<.5)return 1.;zb/=n;float w=clamp(.022*(L-zb)/zb/L*.55,.002,.05),v=0.;float bz=(1.54-.12/(L-.007))/1.46*.5+.5;for(int i=0;i<uTaps;i++){float r=sqrt((float(i)+.5)/float(uTaps)),a=float(i)*2.39996+ang;v+=SHADE(uLampS,vec3(s.xy+vec2(cos(a),sin(a))*r*w,bz));}return v/float(uTaps);}
 // every drop on the pane takes light out of the beam and gathers it beside its shadow
 float glassSun(vec3 P){if(uGlsOn<.5||uSunD.z>-.01)return 1.;vec3 w=P+uSunD*((P.z+.13)/-uSunD.z);float k=F/(EYE.z+.13);vec2 u=(vec2(CX+(w.x-EYE.x)*k,CY-(w.y-EYE.y)*k)-vec2(138.,50.))/vec2(344.,216.);if(any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1))))return 1.;float l=clamp((P.z+.13)*1.1,.6,1.8);return 1.-.62*textureLod(uGls,u,l).b+.42*textureLod(uGls,u,l+1.7).b;}
-// The glass of kopi stands at MG. What a ray towards the light keeps after it went through glass, coffee and the spoon; the round body gathers it to a warm line behind the glass
-const vec3 MG=vec3(${f(PLACE.mug[0])},.74,${f(PLACE.mug[1])});const float MH=.109,ML=.0927,MB=.0112,M0=.0352,M1=.0088;uniform vec3 uSpA,uSpB;uniform float uMk;
-float mR(float y){return M0+M1*y/MH;}
-// The handle, in the plane through its middle: a slim D that leans. x away from the wall, y up. Gives the way to its middle line, and the side: outside is above 0
-uniform int uLights,uEar;
-const vec2 HD[9]=vec2[9](vec2(-.002,.0815),vec2(.011,.0830),vec2(.0215,.0800),vec2(.0285,.0720),vec2(.0305,.0590),vec2(.0275,.0440),vec2(.0205,.0300),vec2(.0100,.0190),vec2(-.002,.0145));
-vec2 ear(vec2 p){vec2 r=vec2(1.);for(int i=0;i<uEar;i++){vec2 b=HD[i+1]-HD[i],w=p-HD[i];w-=b*clamp(dot(w,b)/dot(b,b),0.,1.);float l=length(w);if(l<r.x)r=vec2(l,b.x*w.y-b.y*w.x);}return r;}
-vec3 mugT(vec3 w,vec3 L){float hl=length(L.xz);vec2 h=L.xz/max(hl,1e-4);float a=-dot(w.xz,h),s=(w.x*h.y-w.z*h.x);if(a<-.02)return vec3(1.);float y=w.y+a*L.y/max(hl,.05),r=mR(clamp(y,0.,MH));vec3 T=vec3(1.);
- float in_=smoothstep(r+.0025,r-.0025,abs(s))*smoothstep(MH+.004+.05*a,MH-.004-.03*a,y);if(in_>0.){float u=s/r,e=exp(-u*u/(.05+.05*a));vec3 k=mix(vec3(.42,.17,.05),vec3(.50,.30,.16),uMk*.8)*(.22+3.8*e*exp(-a*1.6));vec3 c=vec3(.62+1.5*e);float cof=smoothstep(MB-.004,MB+.004,y)*smoothstep(ML+.004,ML-.004,y);T=mix(vec3(1.),mix(c,k,cof),in_);T*=1.-.45*in_*smoothstep(.72,.95,abs(u));}
- {vec3 A=uSpA,b=uSpB-uSpA,q=w-A;float bb=dot(b,b),bl=dot(b,L),qb=dot(q,b),ql=dot(q,L),D=max(bb-bl*bl,1e-6);float t=clamp((qb-bl*ql)/D,0.,1.),k=t*bl-ql;if(k>0.){float d=length(q+L*k-b*t);T*=1.-.62*smoothstep(.0052+.010*k,.0015,d)*smoothstep(.45,.55,t);}}
- if(abs(L.z)>.02){float t=-w.z/L.z;if(t>0.){vec2 e=vec2(-(w.x+L.x*t)-mR(w.y+L.y*t),w.y+L.y*t);if(e.x>-.003&&e.x<.045&&e.y>0.&&e.y<.1)T*=1.-.34*smoothstep(.0062+.02*t,.0025,ear(e).x);}}
- return T;}
 // the newspaper: middle, half size and turn on the desk
 const vec3 NC=vec3(${f(PLACE.news[0])},.7415,${f(PLACE.news[1])});const vec2 NH=vec2(.165,.108);const float NA=${f(PLACE.news[2])};vec2 nLoc(vec2 p){p-=NC.xz;float c=cos(NA),s=sin(NA);return vec2(c*p.x+s*p.y,-s*p.x+c*p.y);}
 // a soft sheen on the coat. The hairs lie back along the body and down; the sheen runs in short streaks along them and shifts a little with each breath
@@ -217,6 +226,16 @@ int seek(ivec2 p,out ivec2 q){ivec2 r=ivec2(texelFetch(uBounds,(inside(p)+ivec2(
  gO=0;if(a<0)return -1;if(uTwo>.5&&b<0&&texelFetch(uGeo,q+ivec2(GX,4*GH+GY),0).r<.5){gO=1;return -1;}return -2;}
 void main(){ivec2 q;int i=seek(ivec2(gl_FragCoord.xy)-${RIM}+ivec2(uCrop),q);so=(q.x+512)|(q.y+512)<<12|gO<<24|(i+2)<<25;}`;
 export const SCENE=HEAD+COMMON+`
+#ifdef ROOM
+${KOPI}${MAP}
+uniform sampler2D uMugMap;uniform ivec2 uMugOn;
+vec3 throughMug(vec3 w,vec3 L,vec2 h,float side){
+ // Test the receiver before sliding it: the paw can be on the lit side even when its desk point is in shadow.
+ if(dot(w.xz,L.xz)>.02*max(length(L.xz),1e-4)||L.y<=.0001)return vec3(1.);
+ vec2 x=w.xz-L.xz*(w.y/L.y),p=(vec2(-dot(x,h),dot(x,vec2(-h.y,h.x)))+foot)/.002;
+ vec2 d=min(p,ms-p);float edge=min(d.x,d.y);if(edge<=.5)return vec3(1.);
+ return mix(vec3(1.),textureLod(uMugMap,vec2((p.x/ms.x+side)*.5,p.y/ms.y),0.).rgb,smoothstep(.5,16.,edge));}
+#endif
 uniform sampler2D uLight,uLand,uScr;uniform float uShipX;uniform float uScale[18];uniform vec3 uSky[3],uScrC[3],uSunB,uLampB;uniform ivec2 uSunI,uLampI;uniform vec2 uSunW,uLampW;uniform vec3 uMed,uAirR,uAirH,uAirM,uAirS;uniform float uAirG,uSlant,uFall,uDeps,uRefr;uniform vec4 uBar;uniform vec3 uSock;uniform vec2 uShift[28];uniform float uSlid;uniform float uWT,uTrain,uFlash,uVol,uMix,uStorm,uBolt,uWheel,uWet,uRain;uniform sampler2D uCl0,uCl1,uTree;uniform float uMoonK,uDirt,uGh;uniform float uGustL;uniform ivec2 uGhP;uniform sampler2D uGho;uniform vec2 uCi;uniform vec2 uMoonO;uniform sampler2D uStar;uniform vec4 uBoltP,uWK;uniform vec3 uTail[8];uniform vec4 uHov;uniform vec2 uNod;uniform float uScB;uniform vec4 uLf;uniform vec4 uCatB,uKb,uFx,uBtn;uniform vec4 uKeys[4];uniform vec3 uDrops[5];uniform vec3 uPage;uniform sampler2D uNews;
 // DRY: the same picture for the hours without rain, the front of a storm, lightning or a wet pane. It builds in half the time, so the scene can start with it
 #ifdef DRY
@@ -594,10 +613,10 @@ void main(){ivec2 px=ivec2(gl_FragCoord.xy),q0=px+ivec2(uCrop),q,qs;bool paw=fal
  irr*=nsh;vec3 spec=vec3(0);float rough=id==2?.30:id==7?.16:id==4?.28:id==6?.25:id==13?.35:id==9?.35:id==10?.42:id==15?.35:.6,sp=id==2||id==4||id==7||id==6?1.:id==9||id==10||id==13||id==15?.7:0.;if(news){sp=0.;rough=.6;}
  // under the glass: less light close to it, and a faint wet ring
  if(id==2&&P.y>.735){vec2 m=P.xz-MG.xz;float r=length(m);if(r<.12){irr*=1.-.74*exp(-max(r-.034,0.)/.015);float w=smoothstep(.0045,.0015,abs(length(m-vec2(.010,.012))-.0365))*step(.035,r);alb*=1.-.45*w;irr*=1.+.25*w;}}
- // Uniform bounds keep D3D from copying the glass for each light and the handle for each segment.
- bool sunOn=dot(uSunC,vec3(1))>.0005,lampOn=uLampC.r>.001;vec3 sC=uSunC,lC=uLampC,ld=uLampP-P;if(lampOn)ld/=length(ld);
- {vec3 w=P-MG;if(dot(w.xz,w.xz)<=.45&&w.y<=.2)for(int i=0;i<uLights;i++){
-  if(i==0?!sunOn:!lampOn)continue;vec3 t=mugT(w,i==0?uSunD:ld);if(i==0)sC*=t;else lC*=t;}}
+ bool sunOn=uMugOn.x!=0,lampOn=uMugOn.y!=0;vec3 sC=uSunC,lC=uLampC,ld=uLampP-P;if(lampOn)ld/=length(ld);
+ {vec3 w=P-MG;if(dot(w.xz,w.xz)<=.45&&w.y<=.2){
+  if(sunOn)sC*=throughMug(w,uSunD,uMugAxes.xy,0.);
+  if(lampOn)lC*=throughMug(w,ld,uMugAxes.zw,1.);}}
  if(sunOn){float nl=dot(n,uSunD);if(big)sC=mix(sC,vec3(dot(sC,vec3(.35,.5,.15)))*vec3(1.15,1.,.45),.72);float tr=id==8?.62:id==9?.55:0.;bool fur=id==3||id==11||id==7;float v=0.;if(nl>0.||tr>0.||fur){vec3 B=nl>0.?n:-n;v=sunVis(P+B*(nl>0.?.004:.0)+uSunD*(tr>0.?.028:fur?.022:.008),ang);if(id!=8)v*=curtain(P,uSunD);v*=glassSun(P);}
   float fl=pow(max(nl,0.),.68)+tr*max(-nl,0.)*(id==8?1.:.9);if(fur){float nv=1.-max(dot(n,V),0.);fl=max(fl,max(nl+.25,0.)/1.25);irr+=sC*v*(id==3?halo(n,V,uSunD)*(2.+8.*lo):1.5*pow(nv,2.2)*smoothstep(-.75,.35,nl));if(id==3){fl*=1.-.45*lo;if(thin)irr+=sC*v*vec3(1.5,.42,.24)*max(-nl,0.);}}
   irr+=sC*fl*v*(id==2?mix(.46-.24*smoothstep(.60,.80,P.x),.52,smoothstep(.15,.40,uSunD.y)):1.)*(id==9&&nl<0.?vec3(.9,1.1,.3):vec3(1));
@@ -829,7 +848,7 @@ void main(){int i=gl_VertexID;float big=r1(i,9);vec3 b=vec3(r1(i,1),r1(i,2),r1(i
  ivec2 g=ivec2(q+uCrop+round(sh));if(idAt(clamp(g,ivec2(-GX,-GY),ivec2(GW-GX-1,575)))==0)vC.rgb*=g.x<258&&g.y<104?0.:max(uNight*step(.02,lv),.55*smoothstep(.45,.15,uSunD.y)*(1.-uNight));if(g.x>=-GX&&g.x<GW-GX&&g.y>=-GY&&g.y<576&&idAt(g)!=0&&invZ(g)>1./z)vC=vec4(0);gl_Position=vec4((floor(q)+(vR==2.?vec2(0):vec2(.5)))/uSize*2.-1.,0,dot(vC.rgb,vec3(1))<.002?0.:1.);if(dot(vC.rgb,vec3(1))<.002)gl_Position=vec4(9,9,9,1);gl_PointSize=vR;}`;
 export const DUSTF=HEAD+`in vec4 vC;flat in float vR;uniform float uIn;out vec4 o;void main(){vec2 p=abs(gl_PointCoord-.5);float k=uIn;if(vR>2.)k*=max(p.x,p.y)<.2?1.:min(p.x,p.y)<.2?.55:.18;o=vec4(vC.rgb*k,0);}`;
 // The glass of kopi, traced for each pixel: wall, rim, heavy base, coffee over milk, the surface, the handle and the spoon. uBk holds the picture behind it, which the glass shows upside down
-export const MUGF=HEAD+COMMON+`uniform sampler2D uBk,uMilk,uSurf;uniform vec3 uSky[3],uScrC[3];uniform float uBolt,uGlint;uniform vec2 uGlP;out vec4 o;const vec2 B0=vec2(${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[0]-40)},${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[1]-47)}),BS=vec2(80.,56.);
+export const MUGF=HEAD+COMMON+KOPI+HANDLE+`uniform sampler2D uBk,uMilk,uSurf;uniform vec3 uSky[3],uScrC[3];uniform float uBolt,uGlint;uniform vec2 uGlP;out vec4 o;const vec2 B0=vec2(${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[0]-40)},${f(PX3([PLACE.mug[0],.74,PLACE.mug[1]]).map(Math.round)[1]-47)}),BS=vec2(80.,56.);
 vec3 bg(vec2 q){return textureLod(uBk,clamp((q-B0)/BS,.01,.99),0.).rgb/uExp;}
 // milk nearly white, kopi dark and reddish, and the tan of the mixture between them
 vec3 kopi(float m){m=clamp(m,0.,1.);return m<.2?mix(vec3(.032,.0155,.0085),vec3(.205,.100,.043),pow(m/.2,.7)):mix(vec3(.205,.100,.043),vec3(.92,.86,.74),smoothstep(.2,.8,m));}
@@ -881,7 +900,7 @@ void main(){vec2 q=floor(gl_FragCoord.xy)+uCrop+uPar+.5;vec3 O=EYE-MG,d=normaliz
  c.b=mix(c.b,min(c.b,max(c.g*.94,c.r*.30)),smoothstep(.95,1.25,c.r/max(c.g,1e-4)));c.g=max(c.g,c.r*.40);
  o=vec4(c*uExp,body>.5?2.:.4184);}`; // 2: kopi, over which FINAL lays less of the haze and the glare
 // Steam: two thin wisps that leave the coffee, curl, spread and are gone after one and a half heights of the glass. In front light nearly nothing is seen of them, against a low sun or by lamp more. The spoon stays free
-export const STEAM=HEAD+COMMON+`uniform vec3 uSky[3];uniform vec2 uMug;uniform float uPuff,uIn;uniform vec3 uBend;out vec4 o;
+export const STEAM=HEAD+COMMON+KOPI+`uniform vec3 uSky[3];uniform vec2 uMug;uniform float uPuff,uIn;uniform vec3 uBend;out vec4 o;
 void main(){vec2 q=gl_FragCoord.xy;vec2 m=uMug-uCrop-uPar;float h=m.y+3.-q.y,H=44.+20.*uPuff;if(h<0.||h>H)discard;float k=h/H,a=0.;
  float drift=7.*(vn(vec2(uT*.16,3.))-.42)*k*k+4.*k*k+uBend.x*k*(1.+k)+uBend.y*sin(k*7.-uBend.z)*(1.-k)*3.;
  for(int i=0;i<2;i++){float s=float(i),c=(i==0?-3.2:1.4)*(1.-.35*k)+drift+(vn(vec2(h*.075-uT*.62,s*9.+uT*.07))-.5)*(1.5+15.*k)+(vn(vec2(h*.21-uT*1.1,s*5.+20.))-.5)*5.*k,w=1.15+4.2*k*k+2.*k,x=(q.x-m.x-c)/w;
