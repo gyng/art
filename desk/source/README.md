@@ -1,6 +1,6 @@
 # Desk
 
-A desk by a window in Singapore. A cat sleeps, a glass of kopi steams, and a computer works while nobody is there. The day goes by in half a minute, or at the real hour.
+A desk by a window in Singapore. A cat sleeps, a glass of kopi steams, and a computer works while nobody is there. The day goes by in five minutes, or at the real hour.
 
 The room is a path-traced 3D model. The page mixes its light live, adds sky, sea, city, tree, rain and dust, and shows the result as pixel art. There is no library, no request to another server, no cookie and no storage.
 
@@ -9,7 +9,7 @@ The room is a path-traced 3D model. The page mixes its light live, adds sky, sea
 - The button at the lower right, or the key `O`, opens the controls. `H` hides every control.
 - The address keeps the choices, so a link shows the same picture. Example: `#t=18.8&w=rain&p=apollo`, or `#clock=singapore`.
 - Add `?embed` to the address for the scene without any control: `<iframe src="desk/?embed" title="A desk by a window"></iframe>`. Options work there too: `desk/?embed#w=rain`.
-- Many things in the picture react to a click or a tap: the sun and the moon, the cat, the glass, the lamp, the curtains, the calendar, the monitor, the switches of the socket under the desk, the ships.
+- Many things in the picture react to a click or a tap: the sun and the moon, the cat (stroke it, and it gives way under the hand; drag it, and all of it squishes), the glass, the lamp, the curtains, the calendar, the monitor, the switches of the socket under the desk, the ships.
 - The view turns with the mouse, wherever it is on the page: far left shows the orchid, far right the lamp and the curtain. A finger and a page with reduced motion do not turn it.
 - The three drawers of the desk open and shut with a click. The left one is for writing things, the middle one for paper, the right one for odds and ends. Each new opening shows another arrangement (`src/drawers.js`). The things are a small relief seen from above (`src/things.js`), so they all have the view and the scale of the room. What is loose slides or rolls when a drawer moves, and stays where it stops (`src/loose.js`). Some of them answer to a click.
 - Add `?measure` to the address to see what the scene costs on your computer. It sends nothing anywhere.
@@ -23,7 +23,7 @@ The room is a path-traced 3D model. The page mixes its light live, adds sky, sea
 | --- | --- |
 | `t` | hour, 0 to 24; the hour stays |
 | `clock` | `cycle`, `hold`, `singapore` or `local` |
-| `speed` | speed of the fast day, 0.25 to 4 |
+| `speed` | speed of the fast day, 0.25 to 10; at 1 a day takes five minutes |
 | `w` | `fair`, `shower`, `after`, `rain`, `storm`, `haze`, `snow`, or a number from 0 (haze) to 4 (storm) |
 | `v` | what lies outside the window: `port`, or nothing for Marina Bay |
 | `wind` | 0 to 1 |

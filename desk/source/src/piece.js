@@ -4,7 +4,7 @@ const FILES=['geo.webp','light.webp','tree.bin','still.webp','geo2.webp','light2
 const n=(label,min,max,step,def,more)=>({label,type:'number',min,max,step,default:def,...more}),c=(label,choices,def,more)=>({label,type:'choice',choices,default:def,...more}),s=(label,def,more)=>({label,type:'switch',default:def,...more}),o=(label,def,more)=>({label,type:'other',default:def,...more}),own={nullable:true},host={host:true};
 export const about={name:'desk',title:'Desk',version:'@version@',decorative:true,states:['attend','press','busy','boost','expired','refused','down'],files:FILES,options:{
  clock:c('Clock',{cycle:'Fast day',hold:'Stay at this hour',singapore:'Singapore time, now',local:'My time, now'},'cycle'),
- hour:n('Hour',0,24,.05,null,own),speed:n('Speed',.25,4,.25,1),
+ hour:n('Hour',0,24,.05,null,own),speed:n('Speed',.25,10,.25,1),
  weather:c('Weather',{fair:'Fair',shower:'Sun shower',after:'After the rain',rain:'Rain',storm:'Storm',haze:'Haze',snow:'Snow'},null,own),blend:n('Blend',0,4,.05,null,own),wind:n('Wind',0,1,.05,null,own),
  view:c('View',{bay:'Marina Bay',port:'Pasir Panjang port',street:'A street in Joo Chiat'},'bay'),
  curtainLeft:n('Left curtain',0,1,.02,0),curtainRight:n('Right curtain',0,1,.02,0),lamp:s('Lamp',true),metal:c('Metal of the lamp',{bronze:'Bronze',silver:'Silver'},'bronze'),plug:s('The switches of the socket react to a click',true,host),views:s('The photo on the desk and the picture on the wall change the view',true,host),
